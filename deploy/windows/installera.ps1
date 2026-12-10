@@ -544,7 +544,19 @@ try {
       if ($g.Familjer -contains 'IPv6' -and ((Las-Effektiva $g.Index 'IPv6') -join ',') -ne '::1') { Die "$($g.Namn) pekar inte på ::1" }
     }
   }
-  if (-not (Vanta-Pa (Vanta 10) { ((A-Svar $Provnamn '') -join ',') -eq ($script:SVAR -join ',') })) {
+  # Ett namn med många adresser (google.com) får olika urval mellan frågorna.
+  # Windows svar räknas som tjänstens när varje adress i det också har kommit
+  # från tjänsten, i steg 3 eller i en ny fråga här.
+  $sett = @{}
+  foreach ($x in $script:SVAR) { $sett[$x] = $true }
+  $genomTjansten = {
+    foreach ($x in (A-Svar $Provnamn '127.0.0.1')) { $sett[$x] = $true }
+    $w = A-Svar $Provnamn ''
+    if ($w.Count -eq 0) { return $false }
+    foreach ($x in $w) { if (-not $sett.ContainsKey($x)) { return $false } }
+    return $true
+  }
+  if (-not (Vanta-Pa (Vanta 10) $genomTjansten)) {
     Die 'Windows egen namnupplösning ger inte samma svar som tjänsten, så den går inte genom Blindfold (en VPN eller en regel för namnupplösning kan skicka frågorna någon annanstans)'
   }
 

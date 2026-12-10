@@ -63,7 +63,15 @@ n=$(fanga uppslag noll)
 if [ "$n" -gt 0 ]; then ok "fångsten ser DNS utan Blindfold ($n paket)"; else fel "fångsten såg inga DNS-paket utan Blindfold, så läckprovet säger inget"; fi
 
 rubrik "3. Installation"
-if bash "$P/installera.sh"; then ok "installationen lyckades"; else fel "installationen misslyckades"; fi
+if bash "$P/installera.sh"; then
+  ok "installationen lyckades"
+else
+  fel "installationen misslyckades"
+  echo "--- /Library/Logs/Blindfold (sista raderna)"
+  tail -n 40 /Library/Logs/Blindfold/*.log 2>&1 || true
+  echo "--- systemloggen för tjänsten"
+  log show --last 3m --style compact --predicate 'process == "blindfold-daemon" OR (process == "launchd" AND eventMessage CONTAINS "blindfold")' 2>&1 | tail -n 40 || true
+fi
 launchctl print system/se.404haven.blindfold 2>/dev/null | grep -E 'state =|pid =' || fel "tjänsten finns inte hos launchd"
 lsof -nP -iUDP:53 -iTCP:53 -sTCP:LISTEN || true
 dns_per_tjanst
