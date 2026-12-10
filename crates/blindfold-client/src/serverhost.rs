@@ -17,7 +17,10 @@
 //!   [`MIN_KEEP`] and at most [`MAX_KEEP`].
 //! - After a failed connection ([`HostResolver::connection_failed`]) the
 //!   name is resolved again, at most once per [`RETRY_AFTER`]. A failed
-//!   resolution is not tried again before that either.
+//!   resolution is not tried again before that either, except while the
+//!   name has never been resolved: then the wait is [`startup_retry_after`]
+//!   (2, 4, 8, 16 s, then `RETRY_AFTER`), so that a first start whose
+//!   layer 3 is not ready yet does not wait half a minute.
 //! - When the name cannot be resolved again, the last addresses that were
 //!   found are still tried. With no addresses at all the request fails, as
 //!   when the server is down. There is no fallback to the system's DNS.
@@ -42,6 +45,12 @@ pub const MAX_KEEP: Duration = Duration::from_secs(3600);
 /// A new resolution after a failed connection or a failed resolution waits
 /// at least this long after the last one.
 pub const RETRY_AFTER: Duration = Duration::from_secs(30);
+
+/// The wait before try `failures + 1` while nothing has succeeded yet:
+/// 2 s after the first failure, doubling, at most [`RETRY_AFTER`].
+pub fn startup_retry_after(failures: u32) -> Duration {
+    Duration::from_secs(2u64 << failures.saturating_sub(1).min(4)).min(RETRY_AFTER)
+}
 
 /// How long an answer with `ttl` seconds is kept.
 pub fn keep_for(ttl: u32) -> Duration {
@@ -104,6 +113,8 @@ struct Entry {
     /// A connection to the addresses failed after they were found.
     conn_failed: bool,
     error: Option<String>,
+    /// Failed resolutions in a row.
+    failures: u32,
 }
 
 enum Decision {
@@ -212,7 +223,8 @@ impl HostResolver {
         let entries = lock(&self.entries);
         let Some(e) = entries.get(host) else { return Decision::Resolve };
         let addrs = e.found.as_ref().map(|f| f.addrs.clone());
-        let may_retry = now.saturating_duration_since(e.attempted) >= RETRY_AFTER;
+        let wait = if e.found.is_none() { startup_retry_after(e.failures) } else { RETRY_AFTER };
+        let may_retry = now.saturating_duration_since(e.attempted) >= wait;
         match addrs {
             Some(a) if now < e.until && !e.conn_failed => Decision::Use(a),
             // The last resolution (or connection) failed a moment ago: the
@@ -256,6 +268,7 @@ impl HostResolver {
                 attempted: now,
                 conn_failed: false,
                 error: None,
+                failures: 0,
             });
             e.attempted = now;
             let out = match result {
@@ -263,6 +276,7 @@ impl HostResolver {
                     e.until = now + keep_for(found.ttl);
                     e.conn_failed = false;
                     e.error = None;
+                    e.failures = 0;
                     e.resolved_unix = Some(unix_now());
                     let a = found.addrs.clone();
                     e.found = Some(found);
@@ -270,6 +284,7 @@ impl HostResolver {
                 }
                 Err(m) => {
                     e.error = Some(m.clone());
+                    e.failures = e.failures.saturating_add(1);
                     match &e.found {
                         Some(f) => Ok(f.addrs.clone()),
                         None => Err(m),
@@ -420,6 +435,12 @@ pub fn read_server_file(path: &std::path::Path) -> Result<ServerFile, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn startup_retries_grow_to_the_usual_wait() {
+        let s: Vec<u64> = (0..8).map(|n| startup_retry_after(n).as_secs()).collect();
+        assert_eq!(s, [2, 2, 4, 8, 16, 30, 30, 30]);
+    }
 
     #[test]
     fn keep_is_clamped() {

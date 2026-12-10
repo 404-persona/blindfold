@@ -21,7 +21,9 @@
 //! local copy has not been synced yet. The client decides what a stale
 //! failure leads to (see `Client::set_stale_hook`).
 //!
-//! After a failed setup the next one waits [`SETUP_RETRY_AFTER`], also for
+//! After a failed setup the next one waits [`SETUP_RETRY_AFTER`] (before the
+//! first header was ever installed only `startup_retry_after`: 2, 4, 8,
+//! 16 s, so that a first start does not wait half a minute), also for
 //! the second try of a lookup: until then the failure is given again at once,
 //! without a request. A header that does not match the pin is not used any
 //! more. A frame refused with a header that was just fetched and matches the
@@ -33,7 +35,7 @@
 
 use crate::layer1::{load_witness, LayerError, MSG_NOT_WITNESSED};
 use crate::second::{SecondChannel, Verdict};
-use crate::serverhost::{host_name_of, AgentResolver, HostResolver};
+use crate::serverhost::{host_name_of, startup_retry_after, AgentResolver, HostResolver};
 use crate::ClientError;
 use blindfold_core::{header_verified, Cache, Core, CoreError, Layer, Outcome, SplitView};
 use blindfold_proto::{Header, WitnessEntry};
@@ -357,12 +359,16 @@ struct Failed {
     at: Instant,
     fail: L2Fail,
     pin: Option<String>,
+    /// How long the failure holds.
+    wait: Duration,
+    /// Failed setups in a row.
+    streak: u32,
 }
 
 impl Failed {
     /// The failure still holds for a setup with `pin`: recent, same pin.
     fn holds(&self, pin: Option<&str>) -> bool {
-        self.at.elapsed() < SETUP_RETRY_AFTER && self.pin.as_deref() == pin
+        self.at.elapsed() < self.wait && self.pin.as_deref() == pin
     }
 }
 
@@ -556,7 +562,10 @@ impl Layer2 {
         let r = self.install(pin, deadline);
         let mut st = lock(&self.setup);
         st.running = false;
-        st.failed = r.as_ref().err().map(|f| Failed { at: Instant::now(), fail: f.clone(), pin: pin.map(str::to_string) });
+        st.failed = match &r {
+            Err(f) => Some(self.failed(&st, pin, f.clone())),
+            Ok(_) => None,
+        };
         if r.is_ok() {
             self.installs.fetch_add(1, Ordering::SeqCst);
         }
@@ -620,9 +629,17 @@ impl Layer2 {
     /// Records `fail` as a failed setup for `pin` and stops using the header
     /// in place: for `SETUP_RETRY_AFTER` a lookup gets `fail` again without
     /// a request.
+    /// A new failure after `st`'s: it holds `SETUP_RETRY_AFTER`, or a
+    /// growing shorter time while no header was ever installed.
+    fn failed(&self, st: &Setup, pin: Option<&str>, fail: L2Fail) -> Failed {
+        let streak = st.failed.as_ref().map_or(0, |f| f.streak).saturating_add(1);
+        let wait = if self.installs() == 0 { startup_retry_after(streak) } else { SETUP_RETRY_AFTER };
+        Failed { at: Instant::now(), fail, pin: pin.map(str::to_string), wait, streak }
+    }
+
     fn mark_failed(&self, pin: Option<&str>, fail: L2Fail) {
         let mut st = lock(&self.setup);
         *self.ready.write().unwrap_or_else(|e| e.into_inner()) = None;
-        st.failed = Some(Failed { at: Instant::now(), fail, pin: pin.map(str::to_string) });
+        st.failed = Some(self.failed(&st, pin, fail));
     }
 }

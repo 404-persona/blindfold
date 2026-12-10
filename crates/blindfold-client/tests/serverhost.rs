@@ -395,19 +395,19 @@ fn the_agent_reports_a_failed_connection() {
 }
 
 #[test]
-fn a_name_that_does_not_resolve_waits_30_s_and_keeps_old_addresses() {
+fn a_name_that_does_not_resolve_waits_and_keeps_old_addresses() {
     let clock = Clock::new();
     let f = Fake::new(None, Err("lager 3 svarar inte".into()));
     let r = clock.resolver();
     attach(&r, &f);
     let e = r.lookup(HOST).unwrap_err();
     assert!(e.contains("lager 3 svarar inte"), "{e}");
-    clock.set(29);
-    assert!(r.lookup(HOST).is_err());
-    assert_eq!(f.l3(), 1, "asked again within 30 s");
-    clock.set(30);
-    assert!(r.lookup(HOST).is_err());
-    assert_eq!(f.l3(), 2);
+    // Never resolved: the waits are 2, 4, 8 and 16 s, then 30 s.
+    for (at, asked) in [(1, 1), (2, 2), (5, 2), (6, 3), (13, 3), (14, 4), (29, 4), (30, 5), (59, 5), (60, 6)] {
+        clock.set(at);
+        assert!(r.lookup(HOST).is_err());
+        assert_eq!(f.l3(), asked, "after {at} s");
+    }
     let s = r.status(HOST).unwrap();
     assert!(s.addrs.is_empty() && s.error.is_some());
 
@@ -418,13 +418,14 @@ fn a_name_that_does_not_resolve_waits_30_s_and_keeps_old_addresses() {
     f.set_layer3(Err("lager 3 svarar inte".into()));
     clock.set(160);
     assert_eq!(r.lookup(HOST).unwrap(), vec![ADDR]);
-    assert_eq!(f.l3(), 4);
+    assert_eq!(f.l3(), 8);
     let s = r.status(HOST).unwrap();
     assert_eq!(s.addrs, vec![ADDR]);
     assert!(s.error.is_some());
-    clock.set(170);
+    // Found before: a failure holds 30 s.
+    clock.set(189);
     r.lookup(HOST).unwrap();
-    assert_eq!(f.l3(), 4);
+    assert_eq!(f.l3(), 8);
 }
 
 #[test]
