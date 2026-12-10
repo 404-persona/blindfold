@@ -252,7 +252,7 @@ jobs:
         run: |
           sudo apt-get install -y -q tcpdump dnsutils
           mkdir x && tar -xzf dist/blindfold-linux-${{ matrix.arch }}.tar.gz -C x
-          sudo bash scripts/prov-linux-i-vm.sh "$PWD/x/blindfold"
+          sudo bash scripts/prov-linux-i-vm.sh "$PWD/x/blindfold" --tillat-delad-dns
 
   prova-mac:
     name: Prova macOS ${{ matrix.runner }}

@@ -3,14 +3,17 @@
 # i en ny virtuell maskin, eller i CI). Installerar Blindfold ur paketet
 # PAKET, provar uppslagen och avinstallerar.
 #
-#   sudo bash prov-linux-i-vm.sh PAKET
+#   sudo bash prov-linux-i-vm.sh PAKET [FLAGGA ...]
+#
+# FLAGGA går vidare till installera.sh. GitHubs maskiner behöver
+# --tillat-delad-dns: deras nätkort har en egen sökdomän i Azure.
 #
 # 1. Sparar datorns DNS-inställning (resolv.conf, resolvectl dns och domain,
 #    NetworkManagers och resolveds conf.d, dhclient-krokarna, enheterna).
 # 2. Nollprov: tcpdump fångar DNS (port 53 och 853) till andra adresser än
 #    loopback medan några namn slås upp. Paket ska synas, annars ser
 #    fångsten inget och provet säger inget.
-# 3. Installerar med PAKET/installera.sh, utan flaggor.
+# 3. Installerar med PAKET/installera.sh, utan flaggor om inga FLAGGA anges.
 # 4. Samma uppslag med getent, resolvectl query och dig. Nu ska inga
 #    DNS-paket gå till någon annan adress än loopback, och blindfold status
 #    ska visa att daemonen svarade.
@@ -18,7 +21,9 @@
 #    inställningen med den sparade och slår upp ett namn igen.
 # Sista raden är RESULTAT: GODKÄNT eller RESULTAT: UNDERKÄNT.
 set -uo pipefail
-P="${1:?användning: prov-linux-i-vm.sh PAKET}"
+P="${1:?användning: prov-linux-i-vm.sh PAKET [FLAGGA ...]}"
+shift
+FLAGGOR=("$@")
 FEL=0
 ok() { echo "ok   $*"; }
 fel() { echo "FEL  $*"; FEL=$((FEL + 1)); }
@@ -92,10 +97,10 @@ echo "DNS-paket till andra än loopback utan Blindfold: $antal"
 utanfor /root/fangst-fore.txt | head -n 5
 ((antal > 0)) && ok "nollprovet ser DNS-paketen" || fel "nollprovet såg inga DNS-paket, fångsten fungerar inte"
 
-rubrik "Installation: ./installera.sh utan flaggor"
+rubrik "Installation: ./installera.sh ${FLAGGOR[*]:-utan flaggor}"
 cd "$P" || exit 1
 start=$SECONDS
-./installera.sh
+./installera.sh "${FLAGGOR[@]}"
 kod=$?
 echo "slutkod $kod efter $((SECONDS - start)) s"
 ((kod == 0)) && ok "installationen lyckades" || fel "installationen misslyckades"

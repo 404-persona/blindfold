@@ -42,7 +42,7 @@ $fore | Write-Output
 Rubrik '2. Installation (dubbelklick)'
 $env:BLINDFOLD_INGEN_PAUS = '1'
 $cmd = Join-Path $paket 'Installera Blindfold.cmd'
-cmd.exe /d /s /c "`"$cmd`""
+& $cmd
 if ($LASTEXITCODE -eq 0) { Ok 'installationen lyckades' } else { Fel "installationen: slutkod $LASTEXITCODE" }
 
 Rubrik '3. Kontroller'
@@ -75,7 +75,9 @@ if ($markerade.Count -eq 0) { Ok 'markeringen ar borttagen' } else { Fel "$($mar
 Rubrik '4. Avinstallation (som fran Appar)'
 $u = (Get-ItemProperty $Avreg -ErrorAction SilentlyContinue).UninstallString
 if ($u) {
-  cmd.exe /d /s /c "`"$u`""
+  # Som Appar: hela kommandoraden till cmd /s /c, ordagrant (ArgumentList som en strang).
+  $pr = Start-Process -FilePath $env:ComSpec -ArgumentList "/d /s /c `"$u`"" -Wait -PassThru -NoNewWindow
+  $LASTEXITCODE = $pr.ExitCode
   if ($LASTEXITCODE -eq 0) { Ok 'avinstallationen lyckades' } else { Fel "avinstallationen: slutkod $LASTEXITCODE" }
 } else { Fel 'UninstallString saknas' }
 if (-not (Test-Path $Avreg)) { Ok 'posten i Appar borta' } else { Fel 'posten i Appar ligger kvar' }

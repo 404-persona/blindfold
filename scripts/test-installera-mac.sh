@@ -24,7 +24,8 @@ VERBOSE=0
 SKAL="${BLINDFOLD_BASH:-bash}"
 MAC="$REPO/deploy/macos"
 
-W="$(mktemp -d)"
+# pwd -P: på macOS är /var en länk till /private/var.
+W="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$W"' EXIT
 
 FEL=0
