@@ -14,7 +14,7 @@ set -euo pipefail
 
 rot="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 skript="$rot/scripts/blindfold-installera.sh"
-arb="$(mktemp -d "${TMPDIR:?TMPDIR saknas}/test-bf-installera.XXXXXX")"
+arb="$(mktemp -d "${TMPDIR:-/tmp}/test-bf-installera.XXXXXX")"
 trap 'rm -rf -- "$arb"' EXIT
 
 fel=0
