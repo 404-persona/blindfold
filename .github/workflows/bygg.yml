@@ -47,7 +47,7 @@ jobs:
       - name: Hämtskriptet (torrkörning)
         run: bash scripts/test-blindfold-installera.sh
       - name: Mac-skripten (torrkörning, med shellcheck)
-        run: bash scripts/test-installera-mac.sh -v > mac-torr.txt 2>&1 || { grep -B60 "^FEL" mac-torr.txt | tail -400; grep -E "^FEL|FELADE" mac-torr.txt; exit 1; }
+        run: bash scripts/test-installera-mac.sh -v > mac-torr.txt 2>&1 || { grep -B250 "^FEL" mac-torr.txt | grep -v "logg: \(install\|dscl\|xattr\|chown\)" | tail -600; grep -E "^FEL|FELADE" mac-torr.txt; exit 1; }
 
   kontroller-windows:
     name: Windows-skripten (torrkörning)

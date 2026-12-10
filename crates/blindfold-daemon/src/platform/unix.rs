@@ -94,6 +94,25 @@ fn sockopt(fd: &OwnedFd, opt: libc::c_int) -> std::io::Result<libc::c_int> {
     }
 }
 
+/// Whether the stream socket `fd` listens. macOS has no `SO_ACCEPTCONN` for
+/// `getsockopt` (ENOPROTOOPT): there `listen` is called, which keeps a
+/// listening socket as it is apart from the backlog and makes a bound one
+/// listen. The address is checked against loopback afterwards either way.
+fn listening(fd: &OwnedFd) -> Result<bool, String> {
+    match sockopt(fd, libc::SO_ACCEPTCONN) {
+        Ok(v) => Ok(v != 0),
+        Err(e) if e.raw_os_error() == Some(libc::ENOPROTOOPT) => {
+            // SAFETY: `fd` is an open stream socket descriptor.
+            if unsafe { libc::listen(fd.as_raw_fd(), libc::SOMAXCONN) } == 0 {
+                Ok(true)
+            } else {
+                Err(format!("ett överlämnat TCP-uttag kan inte lyssna: {}", std::io::Error::last_os_error()))
+            }
+        }
+        Err(e) => Err(format!("ett överlämnat TCP-uttag kunde inte läsas: {e}")),
+    }
+}
+
 /// Sockets bound by someone else (launchd on macOS) as pairs of one UDP
 /// socket and one listening TCP socket on the same address. Every address
 /// must be loopback, have both and appear once: the daemon must never answer
@@ -108,7 +127,7 @@ pub fn pair_sockets(fds: Vec<OwnedFd>) -> Result<Vec<(UdpSocket, TcpListener)>, 
             let a = s.local_addr().map_err(|e| format!("ett överlämnat UDP-uttag har ingen IP-adress: {e}"))?;
             udp.push((a, s));
         } else if ty == libc::SOCK_STREAM {
-            if sockopt(&fd, libc::SO_ACCEPTCONN).map_err(|e| format!("ett överlämnat TCP-uttag kunde inte läsas: {e}"))? == 0 {
+            if !listening(&fd)? {
                 return Err("ett överlämnat TCP-uttag lyssnar inte".into());
             }
             let s = TcpListener::from(fd);

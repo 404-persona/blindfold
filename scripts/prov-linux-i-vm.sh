@@ -160,7 +160,10 @@ sleep 3
 
 rubrik "Efter avinstallationen"
 tillstand | tee /root/efter.txt
-if diff -u /root/fore.txt /root/efter.txt; then
+# Ett nätkort utan DNS-servrar och domäner som kommit till under provet
+# (Azure tar upp ett andra nätkort efter en stund) räknas inte.
+utan_tomma() { grep -Ev '^Link [0-9]+ \([^)]*\):$' "$1"; }
+if diff -u <(utan_tomma /root/fore.txt) <(utan_tomma /root/efter.txt); then
   ok "DNS-inställningen är som före installationen"
 else
   fel "DNS-inställningen skiljer sig från före installationen"
