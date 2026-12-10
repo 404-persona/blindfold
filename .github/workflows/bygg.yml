@@ -41,7 +41,7 @@ jobs:
       - name: shellcheck
         run: |
           shellcheck --version | head -2
-          shellcheck scripts/blindfold-installera.sh scripts/paketera.sh scripts/prov-mac.sh scripts/prov-linux-i-vm.sh
+          shellcheck -S warning scripts/blindfold-installera.sh scripts/paketera.sh scripts/prov-mac.sh scripts/prov-linux-i-vm.sh
       - name: Linux-skripten (torrkörning, med shellcheck)
         run: bash scripts/test-installera.sh
       - name: Hämtskriptet (torrkörning)

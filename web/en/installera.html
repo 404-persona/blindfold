@@ -53,7 +53,7 @@
 
   <section id="linux" aria-labelledby="linux-h">
     <h2 id="linux-h">Linux</h2>
-    <p>Needs a computer with systemd, such as Ubuntu, Debian, Fedora or Arch. Open a terminal and run the line below.</p>
+    <p>Needs a computer with systemd, such as Ubuntu 22.04 or later, Debian 12 or later, Fedora or Arch. Open a terminal and run the line below.</p>
     <div class="kommando"><pre><code>curl -fsSL https://github.com/404-persona/blindfold/releases/latest/download/blindfold-installera.sh | sudo bash</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
     <p><strong>Remove Blindfold:</strong></p>
     <div class="kommando"><pre><code>sudo /usr/local/lib/blindfold/avinstallera.sh</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
@@ -61,8 +61,10 @@
 
   <section id="fungerar" aria-labelledby="fungerar-h">
     <h2 id="fungerar-h">See that it works</h2>
-    <p>Run the command below in a terminal (on Windows in PowerShell). It shows how many lookups each layer answered.</p>
-    <div class="kommando"><pre><code>blindfold status</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
+    <p>The status shows how many lookups each layer answered. On Mac and Linux, run the command below in a terminal:</p>
+    <div class="kommando"><pre><code>sudo blindfold status</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
+    <p>On Windows, press the Windows key and R, type the line below and press Enter:</p>
+    <div class="kommando"><pre><code>cmd /k &quot;C:\Program Files\Blindfold\blindfold.exe&quot; status</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
   </section>
 
   <section id="granska" aria-labelledby="granska-h">

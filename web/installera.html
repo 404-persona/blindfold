@@ -53,7 +53,7 @@
 
   <section id="linux" aria-labelledby="linux-h">
     <h2 id="linux-h">Linux</h2>
-    <p>Kräver en dator med systemd, till exempel Ubuntu, Debian, Fedora eller Arch. Öppna en terminal och kör raden nedan.</p>
+    <p>Kräver en dator med systemd, till exempel Ubuntu 22.04 eller senare, Debian 12 eller senare, Fedora eller Arch. Öppna en terminal och kör raden nedan.</p>
     <div class="kommando"><pre><code>curl -fsSL https://github.com/404-persona/blindfold/releases/latest/download/blindfold-installera.sh | sudo bash</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
     <p><strong>Ta bort Blindfold:</strong></p>
     <div class="kommando"><pre><code>sudo /usr/local/lib/blindfold/avinstallera.sh</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
@@ -61,8 +61,10 @@
 
   <section id="fungerar" aria-labelledby="fungerar-h">
     <h2 id="fungerar-h">Se att det fungerar</h2>
-    <p>Kör kommandot nedan i en terminal (på Windows i PowerShell). Det visar hur många uppslag som besvarats av varje lager.</p>
-    <div class="kommando"><pre><code>blindfold status</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
+    <p>Statusen visar hur många uppslag som besvarats av varje lager. På Mac och Linux kör du kommandot nedan i en terminal:</p>
+    <div class="kommando"><pre><code>sudo blindfold status</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
+    <p>På Windows trycker du på Windows-tangenten och R, skriver raden nedan och trycker på Retur:</p>
+    <div class="kommando"><pre><code>cmd /k &quot;C:\Program Files\Blindfold\blindfold.exe&quot; status</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
   </section>
 
   <section id="granska" aria-labelledby="granska-h">

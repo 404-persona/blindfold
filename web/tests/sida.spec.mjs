@@ -222,7 +222,8 @@ const tests = {
         const codes = (await page.locator(".kommando code").allInnerTexts()).map((t) => t.trim());
         assert.equal(codes.filter((c) => c === CMD).length, 2, `${lang}: the install command for Mac and Linux`);
         assert.equal(codes.filter((c) => c === "sudo /usr/local/lib/blindfold/avinstallera.sh").length, 2, `${lang}: removing on Mac and Linux`);
-        assert.ok(codes.includes("blindfold status"), `${lang}: the status command`);
+        assert.ok(codes.includes("sudo blindfold status"), `${lang}: the status command on Mac and Linux`);
+        assert.ok(codes.includes('cmd /k "C:\\Program Files\\Blindfold\\blindfold.exe" status'), `${lang}: the status command on Windows`);
         assert.ok(codes.some((c) => c.startsWith("gh attestation verify ")), `${lang}: how to check the attestation`);
         assert.match(await page.locator("#windows").innerText(), /(Avinstallera|Uninstall)/, `${lang}: removing on Windows`);
         const first = page.locator(".kommando").first();
