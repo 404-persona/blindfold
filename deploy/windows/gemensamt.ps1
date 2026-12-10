@@ -55,7 +55,7 @@ $UTGIVARE = '404-persona'
 # Paketets filer. Bara de här får markeringen "hämtad från internet"
 # borttagen (Avblockera-Paketet), aldrig något annat i mappen.
 $PAKETFILER = @('Installera Blindfold.cmd', 'Avinstallera Blindfold.cmd', 'installera.ps1', 'avinstallera.ps1', 'gemensamt.ps1',
-  'blindfold-daemon.exe', 'blindfold.exe', 'lager3-standard.json', 'LICENSE', 'LASMIG.txt')
+  'blindfold-daemon.exe', 'blindfold.exe', 'lager3-standard.json', 'LICENSE', 'LASMIG.txt', 'TREDJEPART.txt')
 
 # Utdata till en fil eller ett rör skrivs som UTF-8, så att åäö klarar sig.
 # I ett konsolfönster ändras inget.

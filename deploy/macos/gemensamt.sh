@@ -310,7 +310,8 @@ vanta_pa() {
 # (med ->, till exempel en fråga till en DNS-server) räknas inte.
 lyssnare_pa_53() {
   local rad pid="" kom=""
-  sys lsof -nP -iUDP:53 -iTCP:53 -sTCP:LISTEN -F pcn 2>/dev/null | while IFS= read -r rad; do
+  # lsof ger slutkod 1 när inget uttag matchar; med pipefail vore det ett fel.
+  { sys lsof -nP -iUDP:53 -iTCP:53 -sTCP:LISTEN -F pcn 2>/dev/null || true; } | while IFS= read -r rad; do
     case "$rad" in
       p*) pid="${rad#p}" ;;
       c*) kom="${rad#c}" ;;

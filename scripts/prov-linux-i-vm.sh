@@ -59,6 +59,23 @@ sluta_fanga() {
   kill "$FANGST_PID" 2>/dev/null
   wait "$FANGST_PID" 2>/dev/null
 }
+# Med --tillat-delad-dns godtas namn under nätkortens egna domäner, som
+# installera.sh då säger. De läses före installationen.
+DELADE=()
+if [[ " ${FLAGGOR[*]} " == *" --tillat-delad-dns "* ]]; then
+  while read -r d; do [[ -n "$d" && "$d" != "~." ]] && DELADE+=("${d#\~}"); done \
+    < <(resolvectl domain 2>/dev/null | grep -v '^Global' | cut -d: -f2- | tr ' ' '\n')
+fi
+# forbi FIL: utgående frågor till andra än loopback, utom namn under DELADE.
+forbi() {
+  local m=1 d
+  utanfor "$1" | grep -E '> [^ ]+\.(53|853): ' | while IFS= read -r rad; do
+    m=1
+    for d in "${DELADE[@]}"; do [[ "$rad" == *".$d. "* ]] && m=0; done
+    ((m)) && printf '%s\n' "$rad"
+  done
+}
+
 # utanfor FIL: paketen till andra adresser än loopback.
 utanfor() { grep -Ev ' (127\.[0-9.]+|::1)\.(53|853)[: ]' "$1" | grep -E '\.(53|853)[: ]' || true; }
 
@@ -115,10 +132,11 @@ rubrik "Uppslag med Blindfold"
 fanga /root/fangst-efter.txt
 uppslag
 sluta_fanga
-antal="$(utanfor /root/fangst-efter.txt | wc -l)"
+antal="$(forbi /root/fangst-efter.txt | wc -l)"
+((${#DELADE[@]} == 0)) || echo "Godtas (--tillat-delad-dns): namn under ${DELADE[*]}"
 lokal="$(grep -Ec ' (127\.0\.0\.1|::1)\.53[: ]' /root/fangst-efter.txt || true)"
-echo "DNS-paket till andra än loopback med Blindfold: $antal"
-utanfor /root/fangst-efter.txt | head -n 20
+echo "DNS-frågor till andra än loopback med Blindfold: $antal"
+forbi /root/fangst-efter.txt | head -n 20
 echo "DNS-paket till 127.0.0.1:53 eller [::1]:53 (daemonen): $lokal"
 ((kod == 0)) && { ((antal == 0)) && ok "inga DNS-paket till andra än daemonen" || fel "DNS-paket gick förbi daemonen"; }
 ((kod == 0)) && { ((lokal > 0)) && ok "uppslagen gick till daemonen" || fel "inga uppslag nådde daemonen"; }

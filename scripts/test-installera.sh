@@ -905,6 +905,11 @@ kontroll "lyssnare bundna till lo (127.0.0.1%lo:53) räknas som daemonens" test 
 
 echo "== installera-server.sh (serverns sida, inte i klientpaketet)"
 SRV="$REPO/scripts/installera-server.sh"
+# installera-server.sh, deploy/README.md och pird- och serverenheterna finns
+# bara i utvecklingsrepot, inte i det publika.
+if [[ ! -f "$SRV" ]]; then
+  echo "(installera-server.sh finns inte här, hoppar över)"
+else
 ny_rot srv fil
 mkdir -p "$W/kalla" "$W/data/lager1"
 for b in pird blindfold-server; do printf '#!/bin/sh\necho %s\n' "$b" >"$W/kalla/$b"; chmod 0755 "$W/kalla/$b"; done
@@ -940,6 +945,7 @@ kontroll "föreslår installera.sh med servern" grep -q "sudo scripts/installera
 kor_srv --ta-bort
 kontroll "--ta-bort: lyckas" test "$SLUT" -eq 0
 kontroll "--ta-bort: enheterna och programmen borta, server.env kvar" bash -c '[[ ! -e "$1/.config/systemd/user/blindfold-pird.service" && ! -e "$1/.local/lib/blindfold" && -f "$1/.config/blindfold/server.env" ]]' _ "$ROT$HEMK"
+fi
 kontroll "installera.sh har ingen --bara-server" bash -c '! grep -q -- "--bara-server" "$1/scripts/installera.sh" "$1/scripts/avinstallera.sh"' _ "$REPO"
 
 echo "== Enhetsfilen"
@@ -972,12 +978,17 @@ done
 kontroll "daemon: ingen fast användare" bash -c '! grep -Eq "^(User|Group)=" "$1"' _ "$D"
 kontroll "daemon: ingen RuntimeDirectoryPreserve (SELinux på Fedora)" bash -c '! grep -q "^RuntimeDirectoryPreserve=" "$1"' _ "$D"
 kontroll "daemon: StartLimitIntervalSec i [Unit]" bash -c 'sed -n "/^\[Unit\]/,/^\[/p" "$1" | grep -qx "StartLimitIntervalSec=0"' _ "$D"
-kontroll "pird och server: Restart=on-failure och server.env" bash -c 'for f; do grep -qx "Restart=on-failure" "$f" && grep -qx "EnvironmentFile=%h/.config/blindfold/server.env" "$f" || exit 1; done' _ "$REPO/deploy/systemd/blindfold-pird.service" "$REPO/deploy/systemd/blindfold-server.service"
+[[ ! -f "$REPO/deploy/systemd/blindfold-pird.service" ]] || kontroll "pird och server: Restart=on-failure och server.env" bash -c 'for f; do grep -qx "Restart=on-failure" "$f" && grep -qx "EnvironmentFile=%h/.config/blindfold/server.env" "$f" || exit 1; done' _ "$REPO/deploy/systemd/blindfold-pird.service" "$REPO/deploy/systemd/blindfold-server.service"
 
 echo "== Text och syntax"
 FILER=("$REPO/scripts/installera.sh" "$REPO/scripts/avinstallera.sh" "$REPO/scripts/gemensamt.sh" "$REPO/scripts/installera-server.sh"
   "$REPO/scripts/prov-linux-vm.sh" "$REPO/scripts/prov-linux-i-vm.sh" "$REPO/docs/testare/linux.md" "$REPO/deploy/README.md"
   "$REPO/deploy/linux/LASMIG.txt" "$D")
+TILLVAL=("$REPO/scripts/installera-server.sh" "$REPO/scripts/prov-linux-vm.sh" "$REPO/deploy/README.md")
+for t in "${TILLVAL[@]}"; do
+  [[ -f "$t" ]] && continue
+  for i in "${!FILER[@]}"; do [[ "${FILER[$i]}" != "$t" ]] || unset 'FILER[i]'; done
+done
 kontroll "inga tankstreck, ellips eller \"hen\"" bash -c 'for f; do [[ -f "$f" ]] || { echo "saknas: $f"; exit 1; }; done; ! grep -nP "—|–|…|\bhen\b" "$@"' _ "${FILER[@]}"
 kontroll "installationen använder inte python" bash -c '! grep -nE "python3?( |$)" "$1" "$2" "$3" | grep -v "dk exec" | grep -v "^[^:]*:[0-9]*: *#"' _ "$REPO/scripts/installera.sh" "$REPO/scripts/avinstallera.sh" "$REPO/scripts/gemensamt.sh"
 kontroll "inga eval" bash -c '! grep -nw eval "$@"' _ "$REPO/scripts/installera.sh" "$REPO/scripts/avinstallera.sh" "$REPO/scripts/gemensamt.sh"

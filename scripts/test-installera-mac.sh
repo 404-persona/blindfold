@@ -183,6 +183,8 @@ cat >"$ATTR/lsof" <<'EOF'
 "$(dirname "$0")/_logga" lsof "$@"
 A="$ATTRAPP_ROT/.attrapp"
 [[ "$*" == "-nP -iUDP:53 -iTCP:53 -sTCP:LISTEN -F pcn" ]] || { echo "attrapp: oväntat lsof" >&2; exit 64; }
+# Som det riktiga lsof: slutkod 1 när inget uttag matchar.
+if [[ ! -e "$A/laddad" && "${ATTRAPP_LSOF:-}" != annan_fore ]]; then exit 1; fi
 # A query on its way out: connected, never counted.
 printf 'p310\ncmDNSResponder\nf7\nn192.168.1.5:61000->192.168.1.1:53\n'
 if [[ "${ATTRAPP_LSOF:-}" == annan_fore || ( -e "$A/laddad" && "${ATTRAPP_LSOF:-}" == annan ) ]]; then
