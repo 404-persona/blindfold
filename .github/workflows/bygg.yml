@@ -1,0 +1,335 @@
+# Bygger klienten för Linux, macOS och Windows, provar installationen på
+# GitHubs egna maskiner och publicerar en release när en tagg v* pushas.
+#
+# Allt som laddas ner är fäst: åtgärderna med commit, zig med kontrollsumma
+# och Rust med rust-toolchain.toml. Varje arkiv får ett intyg om hur det
+# byggdes (build provenance), som vem som helst kan kontrollera med
+#   gh attestation verify ARKIV --repo 404-persona/blindfold
+name: Bygg och prova
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bygg-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  # Serverns publika nyckel byggs in i programmen. Klienten litar aldrig på en
+  # nyckel som den ser första gången.
+  BLINDFOLD_PUBKEY: f02d284c46d9901dd9ade7698b2027b90613f7e0e9de1c78bb0a3cf8e1856923
+  CARGO_TERM_COLOR: always
+  ZIG_VERSION: 0.15.2
+  ZIG_SHA256: 02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239
+  CARGO_ZIGBUILD_VERSION: 0.24.0
+
+jobs:
+  kontroller:
+    name: Skript och torrkörningar
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        run: |
+          shellcheck --version | head -2
+          shellcheck scripts/blindfold-installera.sh scripts/paketera.sh scripts/prov-mac.sh scripts/prov-linux-i-vm.sh
+      - name: Linux-skripten (torrkörning, med shellcheck)
+        run: bash scripts/test-installera.sh
+      - name: Hämtskriptet (torrkörning)
+        run: bash scripts/test-blindfold-installera.sh
+      - name: Mac-skripten (torrkörning, med shellcheck)
+        run: bash scripts/test-installera-mac.sh
+
+  kontroller-windows:
+    name: Windows-skripten (torrkörning)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Torrkörningen
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\test\test-installera.ps1
+
+  linux:
+    name: Bygg Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, arch: x86_64, target: x86_64-unknown-linux-gnu }
+          - { runner: ubuntu-22.04-arm, arch: aarch64, target: aarch64-unknown-linux-gnu }
+    env:
+      # Ingen -march=native: programmen ska gå på andra datorer.
+      BLINDFOLD_PIR_PORTABEL: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: linux-${{ matrix.arch }}
+          repository-cache: true
+      - name: clang (den nyaste på maskinen)
+        run: |
+          v=$(find /usr/bin -maxdepth 1 -name 'clang-[0-9]*' -printf '%f\n' | sed 's/^clang-//' | grep -E '^[0-9]+$' | sort -n | tail -1)
+          mkdir -p "$RUNNER_TEMP/cc"
+          ln -sf "/usr/bin/clang-$v" "$RUNNER_TEMP/cc/clang"
+          ln -sf "/usr/bin/clang++-$v" "$RUNNER_TEMP/cc/clang++"
+          echo "$RUNNER_TEMP/cc" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/cc/clang" --version
+      - name: Bygg
+        run: |
+          export BLINDFOLD_BAZEL="$(command -v bazelisk)"
+          cargo build --release --locked -p blindfold-daemon -p blindfold-cli
+          file target/release/blindfold-daemon target/release/blindfold
+          ldd target/release/blindfold-daemon
+      - name: Licenser för det som byggts in
+        run: |
+          export BLINDFOLD_BAZEL="$(command -v bazelisk)"
+          python3 -I scripts/tredjepart.py --ut "$RUNNER_TEMP/TREDJEPART.txt" --target ${{ matrix.target }} --kontrollera-bazel
+      - name: Paketera
+        run: scripts/paketera.sh linux-${{ matrix.arch }} target/release "$RUNNER_TEMP/TREDJEPART.txt" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paket-linux-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+
+  macos:
+    name: Bygg macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64, target: aarch64-apple-darwin }
+          - { runner: macos-15-intel, arch: x86_64, target: x86_64-apple-darwin }
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: macos-${{ matrix.arch }}
+          repository-cache: true
+      - name: Bygg
+        run: |
+          export BLINDFOLD_BAZEL="$(command -v bazelisk)"
+          cargo build --release --locked -p blindfold-daemon -p blindfold-cli
+          file target/release/blindfold-daemon target/release/blindfold
+          otool -L target/release/blindfold-daemon
+          vtool -show-build target/release/blindfold-daemon | grep -E 'minos|platform'
+          mkdir -p ut && cp target/release/blindfold-daemon target/release/blindfold ut/
+      - name: Licenser för det som byggts in
+        run: |
+          export BLINDFOLD_BAZEL="$(command -v bazelisk)"
+          python3 -I scripts/tredjepart.py --ut ut/TREDJEPART.txt --target ${{ matrix.target }} --kontrollera-bazel
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-macos-${{ matrix.arch }}
+          path: ut/
+          if-no-files-found: error
+
+  macos-paket:
+    name: Paketera macOS (universell)
+    needs: macos
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-macos-arm64
+          path: bin/arm64
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-macos-x86_64
+          path: bin/x86_64
+      - name: Slå ihop och signera ad hoc
+        run: |
+          mkdir -p bin/universell
+          for p in blindfold-daemon blindfold; do
+            lipo -create -output "bin/universell/$p" "bin/arm64/$p" "bin/x86_64/$p"
+            lipo -info "bin/universell/$p"
+          done
+          chmod 755 bin/universell/*
+          codesign --force --sign - bin/universell/blindfold-daemon bin/universell/blindfold
+          codesign --verify --verbose bin/universell/blindfold-daemon bin/universell/blindfold
+          # Licenserna: samma bibliotek på båda arkitekturerna, utom paket
+          # som bara gäller den ena. Båda filerna följer med.
+          cat bin/arm64/TREDJEPART.txt > TREDJEPART.txt
+          if ! cmp -s bin/arm64/TREDJEPART.txt bin/x86_64/TREDJEPART.txt; then
+            printf '\n\n%s\n\n' '##### x86_64 #####' >> TREDJEPART.txt
+            cat bin/x86_64/TREDJEPART.txt >> TREDJEPART.txt
+          fi
+      - name: Paketera
+        run: scripts/paketera.sh macos bin/universell TREDJEPART.txt dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paket-macos
+          path: dist/
+          if-no-files-found: error
+
+  windows:
+    name: Bygg Windows x86_64
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: windows
+          repository-cache: true
+      - name: zig och cargo-zigbuild
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --tlsv1.2 -o zig.tar.xz "https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-linux-$ZIG_VERSION.tar.xz"
+          echo "$ZIG_SHA256  zig.tar.xz" | sha256sum -c -
+          tar -xJf zig.tar.xz
+          echo "ZIG_DIR=$RUNNER_TEMP/zig-x86_64-linux-$ZIG_VERSION" >> "$GITHUB_ENV"
+          cargo install --locked cargo-zigbuild --version "$CARGO_ZIGBUILD_VERSION"
+      - name: Bygg
+        run: |
+          export BLINDFOLD_BAZEL="$(command -v bazelisk)"
+          PATH="$ZIG_DIR:$PATH" cargo zigbuild --release --locked --target x86_64-pc-windows-gnu \
+            -p blindfold-daemon -p blindfold-cli
+          file target/x86_64-pc-windows-gnu/release/blindfold-daemon.exe target/x86_64-pc-windows-gnu/release/blindfold.exe
+      - name: Licenser för det som byggts in
+        run: |
+          export BLINDFOLD_BAZEL="$(command -v bazelisk)"
+          python3 -I scripts/tredjepart.py --ut "$RUNNER_TEMP/TREDJEPART.txt" --target x86_64-pc-windows-gnu \
+            --extra "zig $ZIG_VERSION (compiler_rt)=$ZIG_DIR/LICENSE" \
+            --extra "libc++ (LLVM, via zig)=$ZIG_DIR/lib/libcxx/LICENSE.TXT" \
+            --extra "libc++abi (LLVM, via zig)=$ZIG_DIR/lib/libcxxabi/LICENSE.TXT" \
+            --extra "libunwind (LLVM, via zig)=$ZIG_DIR/lib/libunwind/LICENSE.TXT" \
+            --extra "mingw-w64 (via zig)=$ZIG_DIR/lib/libc/mingw/COPYING"
+      - name: Paketera
+        run: scripts/paketera.sh windows-x86_64 target/x86_64-pc-windows-gnu/release "$RUNNER_TEMP/TREDJEPART.txt" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paket-windows-x86_64
+          path: dist/
+          if-no-files-found: error
+
+  prova-linux:
+    name: Prova Linux ${{ matrix.runner }}
+    needs: linux
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, arch: x86_64 }
+          - { runner: ubuntu-24.04, arch: x86_64 }
+          - { runner: ubuntu-24.04-arm, arch: aarch64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paket-linux-${{ matrix.arch }}
+          path: dist
+      - name: Installera, slå upp, leta läckor och avinstallera
+        run: |
+          sudo apt-get install -y -q tcpdump dnsutils
+          mkdir x && tar -xzf dist/blindfold-linux-${{ matrix.arch }}.tar.gz -C x
+          sudo bash scripts/prov-linux-i-vm.sh "$PWD/x/blindfold"
+
+  prova-mac:
+    name: Prova macOS ${{ matrix.runner }}
+    needs: macos-paket
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paket-macos
+          path: dist
+      - name: Torrkörningen med macOS egen bash 3.2
+        run: BLINDFOLD_BASH=/bin/bash /bin/bash scripts/test-installera-mac.sh
+      - name: Installera, slå upp, leta läckor och avinstallera
+        run: |
+          mkdir x && tar -xzf dist/blindfold-macos.tar.gz -C x
+          sudo /bin/bash scripts/prov-mac.sh "$PWD/x/blindfold"
+
+  prova-windows:
+    name: Prova ${{ matrix.runner }}
+    needs: windows
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2022, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paket-windows-x86_64
+          path: dist
+      - name: Installera med dubbelklick, slå upp och avinstallera från Appar
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prov-windows-ci.ps1 dist\blindfold-windows-x86_64.zip
+
+  release:
+    name: Publicera release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [kontroller, kontroller-windows, prova-linux, prova-mac, prova-windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: paket-*
+          path: dist
+          merge-multiple: true
+      - name: Hämtskriptet och kontrollsummor
+        run: |
+          cp scripts/blindfold-installera.sh dist/
+          cd dist
+          sha256sum blindfold-* > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/blindfold-*
+            dist/SHA256SUMS
+      - name: Skapa releasen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "Blindfold $TAG" \
+            --notes-file deploy/release-text.md

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: what the server sees</title>
+<link rel="icon" href="../ikon.png" type="image/png">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" hreflang="sv" href="../vad-servern-ser.html">
+<link rel="alternate" hreflang="en" href="vad-servern-ser.html">
+<script type="module" src="../seen.js"></script>
+</head>
+<body>
+<header class="topp">
+  <a class="marke" href="index.html">Blindfold</a>
+  <a class="sprak" href="../vad-servern-ser.html" hreflang="sv" lang="sv">Svenska</a>
+  <nav aria-label="Pages">
+    <a href="index.html">Try it</a>
+    <a href="installera.html" class="nav-installera">Install</a>
+    <a href="sa-fungerar.html">How it works</a>
+    <a href="teknik.html">Technical deep dive</a>
+    <a href="om.html">What the page promises</a>
+    <a href="vad-servern-ser.html" aria-current="page">What the server sees</a>
+  </nav>
+</header>
+
+<main class="sida">
+  <h1>What the server sees</h1>
+  <p class="ingress">This is everything the Blindfold server keeps about the blind queries it has received in the last 15 minutes, at most 500 queries: when each query came, how big it was and a short checksum.</p>
+
+  <noscript>
+    <p class="ruta fel">The list is fetched with JavaScript. The page needs JavaScript to show it, and without it nothing is sent.</p>
+  </noscript>
+
+  <section id="saknas" class="ruta fel" hidden role="alert">
+    <p id="saknas-av" hidden>This browser does not have WebAssembly turned on, so it cannot make a blind query on the test page. So the page fetches no list and sends nothing.</p>
+    <p id="saknas-gammal" hidden>This browser is too old to make a blind query on the test page. The encryption needs parts of WebAssembly that only newer browsers have, such as Safari from version 16.4. So the page fetches no list and sends nothing.</p>
+  </section>
+
+  <section id="inte-igang" class="ruta lugn" hidden role="status">
+    <p>The list cannot be shown yet, because the test lookup is not running yet. In the meantime, you are welcome to read <a href="sa-fungerar.html">how Blindfold works</a>.</p>
+    <button id="forsok-igen-lugn" class="knapp" type="button">Try again</button>
+  </section>
+
+  <section id="fel" class="ruta fel" hidden role="alert">
+    <p id="fel-text"></p>
+    <button id="forsok-igen" class="knapp" type="button">Try again</button>
+  </section>
+
+  <section id="lista" hidden aria-labelledby="lista-rubrik">
+    <h2 id="lista-rubrik">Queries in the last 15 minutes, at most 500</h2>
+    <p id="egen" class="egen-not" hidden></p>
+    <p id="uppdaterad" class="status"></p>
+    <p id="tom" hidden>The server has not received any query in the last 15 minutes.</p>
+    <table id="tabell" class="lista">
+      <thead>
+        <tr><th scope="col">Minute</th><th scope="col">Size</th><th scope="col">Checksum</th></tr>
+      </thead>
+      <tbody id="rader"></tbody>
+    </table>
+  </section>
+
+  <h2>What the list means</h2>
+  <dl class="fakta">
+    <div>
+      <dt>Minute</dt>
+      <dd>When the query arrived, rounded down to the whole minute. The seconds are not kept.</dd>
+    </div>
+    <div>
+      <dt>Size</dt>
+      <dd>How many bytes the query was. Every query is the same size, whatever name was looked up, so the size says nothing about the name.</dd>
+    </div>
+    <div>
+      <dt>Checksum</dt>
+      <dd>A short code computed from the encrypted query. The test page shows the same code after your lookup, so that you can find your own query here. The code says nothing about the name. <a href="om.html#kontrollsumma">How it is computed</a>.</dd>
+    </div>
+  </dl>
+
+  <h2>What the Blindfold server does not see</h2>
+  <ul>
+    <li>Which name you looked up. The query is encrypted, and the server computes on it without being able to read it.</li>
+    <li>Which answer you got. The answer is encrypted too, and only your browser can unlock it.</li>
+  </ul>
+  <p>The Blindfold server sees your IP address while the query is in progress, as every server on the internet does. It does not keep the address, and the address is not in the list.</p>
+  <p>The page and the server run on a rented server at No Ack Hosting in Stockholm. The web server in front of the Blindfold server keeps no log of visits and does not write your IP address in any error log. No Ack Hosting sees that your computer connects to the server, but not what is sent. What this page says applies to the Blindfold server and the web server. Read more about <a href="om.html">what the page promises and does not promise</a>.</p>
+  <p>The list is updated every ten seconds and holds queries from everyone who uses the service, not only yours. Your latest query from the test page is marked, if you made it in the same tab.</p>
+</main>
+
+<footer class="fot">
+  <p>The page shows how the technology works. The full protection comes with the installed client. Read more about <a href="om.html">what the page promises and does not promise</a>.</p>
+</footer>
+</body>
+</html>

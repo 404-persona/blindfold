@@ -1,0 +1,50 @@
+Blindfold för Linux
+===================
+
+Blindfold är en DNS-tjänst som körs på din egen dator. Den svarar ur en
+lokal kopia av de vanligaste namnen, eller frågar Blindfold-servern på ett
+sätt som gör att servern inte får veta vilket namn det gällde.
+
+Krav: Linux med systemd, ungefär lika nytt som Ubuntu 24.04, Debian 13
+eller Fedora 41, och sudo. Ingen annan DNS-tjänst får lyssna på
+127.0.0.1:53 eller [::1]:53 (systemd-resolved går bra).
+
+Installera, i den här mappen:
+
+    sudo ./installera.sh
+
+Installationen känner själv igen hur datorns DNS sköts (systemd-resolved,
+NetworkManager, en vanlig /etc/resolv.conf eller Mullvad VPN), sparar det
+som fanns före och pekar sedan datorns DNS på Blindfold. Går något fel
+läggs allt tillbaka som det var. ./installera.sh --help visar alla flaggor.
+
+Se att det fungerar:
+
+    sudo blindfold status
+
+Avinstallera, när som helst och också om nätet slutar fungera:
+
+    sudo /usr/local/lib/blindfold/avinstallera.sh
+
+Avinstallationen lägger tillbaka datorns DNS precis som den var före
+installationen och tar sedan bort tjänsten och programmen.
+
+Stäng av webbläsarens egen säkra DNS (DNS över HTTPS), annars går
+webbläsarens uppslag förbi Blindfold. Behållare på Dockers standardbrygga
+går också förbi Blindfold.
+
+Mer om Blindfold, och om vad tjänsten lovar och inte lovar:
+https://blindfold.404haven.se
+
+Innehåll:
+    blindfold-daemon          tjänsten
+    blindfold                 blindfold status
+    installera.sh             installationen
+    avinstallera.sh           avinstallationen
+    gemensamt.sh              hjälpfil till båda skripten
+    blindfold-daemon.service  systemd-enheten
+    lager3-standard.json      ombuden och resolvrarna för lager 3
+    LICENSE                   licensen (AGPL-3.0)
+    TREDJEPART.txt            licenserna för bibliotek som byggts in
+
+Källkoden: https://github.com/404-persona/blindfold

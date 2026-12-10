@@ -1,0 +1,40 @@
+# Blindfold på test-VPS:en: servern framför pird (lager 2, synk av lager 1,
+# vittnet och sidans filer). Lyssnar bara på 127.0.0.1:8080, Caddy är framför.
+[Unit]
+Description=Blindfold-servern (lager 2, lager 1 och testsidan)
+Requires=blindfold-pird.service
+After=blindfold-pird.service
+
+[Service]
+Type=simple
+User=blindfold
+Group=blindfold
+ExecStart=/usr/local/lib/blindfold/blindfold-server --listen 127.0.0.1:8080 --pird-socket /run/blindfold-pird/pird.sock --header /srv/blindfold/bygg/aktuell/pir/header.json --snapshot-dir /srv/blindfold/bygg/aktuell/lager1 --witness /srv/blindfold/bygg/aktuell/witness.json --web /srv/blindfold/web
+Restart=on-failure
+RestartSec=5
+MemoryMax=1G
+MemorySwapMax=0
+UMask=0077
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: installera på din dator</title>
+<link rel="icon" href="ikon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="sv" href="installera.html">
+<link rel="alternate" hreflang="en" href="en/installera.html">
+<script type="module" src="kopiera.js"></script>
+</head>
+<body>
+<header class="topp">
+  <a class="marke" href="./">Blindfold</a>
+  <a class="sprak" href="en/installera.html" hreflang="en" lang="en">English</a>
+  <nav aria-label="Sidor">
+    <a href="./">Testa</a>
+    <a href="installera.html" class="nav-installera" aria-current="page">Installera</a>
+    <a href="sa-fungerar.html">Så fungerar det</a>
+    <a href="teknik.html">Teknisk fördjupning</a>
+    <a href="om.html">Vad sidan lovar</a>
+    <a href="vad-servern-ser.html">Vad servern ser</a>
+  </nav>
+</header>
+
+<main class="sida installera">
+  <h1>Installera Blindfold på din dator</h1>
+  <p class="ingress">Med Blindfold installerat blir tjänsten på din egen dator datorns DNS. Varje namn som datorn slår upp går genom den, med alla tre lagren. Installationen tar ungefär en minut och går att ta bort lika enkelt.</p>
+  <p class="hopp">Välj din dator: <a href="#windows">Windows</a> <a href="#mac">Mac</a> <a href="#linux">Linux</a></p>
+
+  <section id="windows" aria-labelledby="windows-h">
+    <h2 id="windows-h">Windows</h2>
+    <ol>
+      <li><a href="https://github.com/404-persona/blindfold/releases/latest/download/blindfold-windows-x86_64.zip">Ladda ner Blindfold för Windows</a> (zip-fil).</li>
+      <li>Högerklicka på zip-filen och välj <strong>Extrahera alla</strong>.</li>
+      <li>Öppna den nya mappen och dubbelklicka på <strong>Installera Blindfold</strong>. Svara <strong>Ja</strong> när Windows frågar om programmet får göra ändringar.</li>
+    </ol>
+    <p>Programfilerna är inte signerade med ett certifikat från Microsoft. Därför kan Windows visa rutan <em>Windows skyddade datorn</em>. Tryck på <strong>Mer info</strong> och sedan <strong>Kör ändå</strong>. Vill du veta vad du kör innan dess, läs avsnittet <a href="#granska">Granska koden</a>.</p>
+    <p><strong>Ta bort Blindfold:</strong> öppna Inställningar, Appar, Installerade appar, välj Blindfold och Avinstallera.</p>
+  </section>
+
+  <section id="mac" aria-labelledby="mac-h">
+    <h2 id="mac-h">Mac</h2>
+    <p>Öppna Terminal (Program, Verktygsprogram), klistra in raden nedan och tryck på returtangenten. Skriv ditt lösenord när Terminal frågar efter det. Inget syns medan du skriver.</p>
+    <div class="kommando"><pre><code>curl -fsSL https://github.com/404-persona/blindfold/releases/latest/download/blindfold-installera.sh | sudo bash</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
+    <p><strong>Ta bort Blindfold:</strong></p>
+    <div class="kommando"><pre><code>sudo /usr/local/lib/blindfold/avinstallera.sh</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
+    <p>Mac-versionen är provad i GitHubs Mac-maskiner men ännu inte på en vanlig Mac hos en användare.</p>
+  </section>
+
+  <section id="linux" aria-labelledby="linux-h">
+    <h2 id="linux-h">Linux</h2>
+    <p>Kräver en dator med systemd, till exempel Ubuntu, Debian, Fedora eller Arch. Öppna en terminal och kör raden nedan.</p>
+    <div class="kommando"><pre><code>curl -fsSL https://github.com/404-persona/blindfold/releases/latest/download/blindfold-installera.sh | sudo bash</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
+    <p><strong>Ta bort Blindfold:</strong></p>
+    <div class="kommando"><pre><code>sudo /usr/local/lib/blindfold/avinstallera.sh</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
+  </section>
+
+  <section id="fungerar" aria-labelledby="fungerar-h">
+    <h2 id="fungerar-h">Se att det fungerar</h2>
+    <p>Kör kommandot nedan i en terminal (på Windows i PowerShell). Det visar hur många uppslag som besvarats av varje lager.</p>
+    <div class="kommando"><pre><code>blindfold status</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
+  </section>
+
+  <section id="granska" aria-labelledby="granska-h">
+    <h2 id="granska-h">Granska koden</h2>
+    <p>Hela koden finns öppet på <a href="https://github.com/404-persona/blindfold">GitHub</a> under licensen AGPL-3.0, både klienten, servern och den här sidan. Programfilerna byggs av GitHub direkt från koden, och varje fil har ett intyg om exakt vilken version av koden den byggdes från. Den som har GitHubs kommandoradsverktyg kan kontrollera intyget själv:</p>
+    <div class="kommando"><pre><code>gh attestation verify blindfold-linux-x86_64.tar.gz --repo 404-persona/blindfold</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
+    <p>Vill du läsa installationsskriptet innan du kör det, hämta det först, läs det och kör det sedan:</p>
+    <div class="kommando"><pre><code>curl -fsSLO https://github.com/404-persona/blindfold/releases/latest/download/blindfold-installera.sh
+less blindfold-installera.sh
+sudo bash blindfold-installera.sh</code></pre><button type="button" class="kopiera" hidden data-klar="Kopierat">Kopiera</button></div>
+  </section>
+
+  <section id="natet" aria-labelledby="natet-h">
+    <h2 id="natet-h">Om nätet slutar fungera</h2>
+    <p>Ta bort Blindfold med kommandot för din dator ovan. Det lägger tillbaka DNS-inställningarna som de var före installationen.</p>
+  </section>
+</main>
+
+<footer class="fot">
+  <p>Läs mer om <a href="om.html">vad sidan lovar och inte lovar</a>.</p>
+</footer>
+</body>
+</html>

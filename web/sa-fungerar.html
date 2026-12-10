@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: så fungerar det</title>
+<link rel="icon" href="ikon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="sv" href="sa-fungerar.html">
+<link rel="alternate" hreflang="en" href="en/sa-fungerar.html">
+</head>
+<body>
+<header class="topp">
+  <a class="marke" href="./">Blindfold</a>
+  <a class="sprak" href="en/sa-fungerar.html" hreflang="en" lang="en">English</a>
+  <nav aria-label="Sidor">
+    <a href="./">Testa</a>
+    <a href="installera.html" class="nav-installera">Installera</a>
+    <a href="sa-fungerar.html" aria-current="page">Så fungerar det</a>
+    <a href="teknik.html">Teknisk fördjupning</a>
+    <a href="om.html">Vad sidan lovar</a>
+    <a href="vad-servern-ser.html">Vad servern ser</a>
+  </nav>
+</header>
+
+<main class="sida">
+  <h1>Så fungerar Blindfold</h1>
+  <p class="ingress">Blindfold är ett sätt att ta reda på var en sajt finns på nätet utan att den som svarar får veta vilken sajt du frågade efter. Här förklaras det med vanliga ord. Den som vill ha detaljerna hittar dem i den <a href="teknik.html">tekniska fördjupningen</a>.</p>
+
+  <h2 id="uppslag">Varje besök börjar med en fråga</h2>
+  <p>När du skriver example.se i webbläsaren vet datorn inte var sajten finns. Den måste först fråga efter sajtens adress, ungefär som när man slår upp ett namn i telefonkatalogen för att få numret. Frågan kallas ett namnuppslag och ställs innan sidan ens börjar laddas.</p>
+  <p>Den som svarar på frågan får veta vilket namn du frågade efter, när du frågade och vilken IP-adress frågan kom från. Oftast är det din internetleverantör eller ett företag som erbjuder namnuppslag, och de kan spara det. Listan över allt du slår upp säger mycket om dig: vilka nyheter du läser, vilken bank du har och vilka vårdsidor du besöker.</p>
+  <figure class="bild">
+    <a href="bilder/uppslag-sv.svg"><img src="bilder/uppslag-sv.svg" width="560" height="520" alt="Din dator frågar en namnserver var example.se finns och får svaret 192.0.2.10. Namnservern ser namnet du frågade efter, din IP-adress och tiden, och den kan spara det. Den som svarar kan alltså se vilka sajter du besöker, och när."></a>
+    <figcaption>Ett vanligt namnuppslag.</figcaption>
+  </figure>
+
+  <h2 id="lager">Tre lager</h2>
+  <p>Blindfold tar fram svaret i upp till tre steg. Datorn prövar dem i tur och ordning och använder det första som har svaret.</p>
+  <ul class="lagerlista">
+    <li><strong>Lager 1: en egen kopia</strong>
+    De vanligaste namnen finns redan sparade på datorn. Finns namnet där svarar datorn direkt, och ingen fråga lämnar datorn. Listan ska vara densamma för alla användare, så att hämtningen inte avslöjar något. Att alla verkligen får samma lista kontrolleras med kontrollsummorna i git-repot <code>github.com/404-persona/blindfold-vittne</code>, ett ställe som Blindfold-servern inte styr. Den installerade klienten använder som standard bara en lista som finns där.</li>
+    <li><strong>Lager 2: en blind fråga</strong>
+    Finns namnet inte i kopian frågar datorn Blindfold-servern. Frågan är krypterad, och servern räknar fram svaret utan att kunna se vilket namn frågan gällde. Just den frågan kan du prova på testsidan.</li>
+    <li><strong>Lager 3: en reserv utanför Blindfold</strong>
+    Finns namnet inte heller hos Blindfold frågar datorn en vanlig namnserver genom ett ombud. Ombudet ser vem som frågar men inte vad, och namnservern ser vad som efterfrågas men inte av vem. Skyddet håller bara så länge de två inte samarbetar, och det är inte Blindfolds eget. Lager 3 är påslaget från början i den installerade klienten, men testsidan använder det inte.</li>
+  </ul>
+  <figure class="bild">
+    <a href="bilder/tre-lager-sv.svg"><img src="bilder/tre-lager-sv.svg" width="560" height="560" alt="Tre lager efter varandra. Lager 1, egen kopia: de vanligaste namnen finns redan i datorn och ingen fråga skickas. Finns namnet inte där går det vidare till lager 2, blind fråga: datorn frågar Blindfold-servern i krypterad form och servern ser inte namnet. Finns det inte där heller går det vidare till lager 3, reserv: två utomstående delar på frågan, påslaget i den installerade klienten men inte på testsidan, och inte skyddat av Blindfold."></a>
+    <figcaption>Datorn prövar lagren i tur och ordning.</figcaption>
+  </figure>
+
+  <h2 id="blind">Den blinda frågan</h2>
+  <p>Tänk dig ett bibliotek där bibliotekarien varje gång tar fram och går igenom varenda bok, vilken bok du än bad om. Då går det inte att se vilken bok du ville ha. Tillbaka får du ett förseglat paket som bara du kan öppna.</p>
+  <p>Blindfold-servern gör likadant med sin databas. Din dator låser frågan med en nyckel som bara datorn har. Servern räknar på varje rad i databasen med den låsta frågan och skickar tillbaka ett låst svar, som bara din dator kan låsa upp. Alla frågor är lika stora, vilket namn de än gäller, så inte heller storleken avslöjar något.</p>
+  <p>Liknelsen har en gräns: biblioteket ser fortfarande att du kom dit och när. Det gör Blindfold-servern också.</p>
+  <figure class="bild">
+    <a href="bilder/blind-fraga-sv.svg"><img src="bilder/blind-fraga-sv.svg" width="560" height="720" alt="Din dator låser frågan med en nyckel som bara den har och skickar en låst fråga som alltid är lika stor. Blindfold-servern räknar på varje ruta i hela databasen varje gång, och därför syns det inte vilken ruta du ville ha. Servern skickar tillbaka ett låst svar. Bara din dator kan låsa upp det: example.se = 192.0.2.10."></a>
+    <figcaption>Servern gör samma arbete på hela databasen, vilket namn du än frågar efter.</figcaption>
+  </figure>
+
+  <h2 id="servern">Vad Blindfold-servern ser</h2>
+  <p>Servern ser att en fråga kom, när den kom och hur stor den var. Den ser också din IP-adress medan frågan pågår, som alla servrar på nätet gör, men den sparar inte adressen. Vilket namn du slog upp och vilket svar du fick ser den aldrig.</p>
+  <p>Du kan själv se vad servern sparar på sidan <a href="vad-servern-ser.html">Vad servern ser</a>. Där står bara minuten, storleken och en kort kontrollsumma för varje fråga.</p>
+  <figure class="bild">
+    <a href="bilder/servern-ser-sv.svg"><img src="bilder/servern-ser-sv.svg" width="560" height="460" alt="Det här ser Blindfold-servern: att en fråga kom, när den kom, hur stor den var, som alltid är lika stor, och din IP-adress medan frågan pågår, men den sparas inte. Det här ser servern inte: vilket namn du slog upp och vilket svar du fick."></a>
+    <figcaption>Servern sparar bara minuten, storleken och kontrollsumman.</figcaption>
+  </figure>
+
+  <h2 id="efterat">Det som fortfarande syns</h2>
+  <p>Blindfold skyddar själva uppslaget. När datorn har fått adressen ansluter den till sajten, och den anslutningen går över nätet som vanligt. Din internetleverantör och andra på vägen ser vilken adress du ansluter till och oftast också sajtens namn. Namnet döljs bara när sajten stöder ett nyare skydd som kallas Encrypted Client Hello (ECH).</p>
+  <p>Tiden kan också avslöja något. Blindfold-servern ser när en fråga kommer, och datorn frågar just när ett namn behövs, till exempel när en sida laddas. Det visar att något slogs upp, men inte vad.</p>
+  <p>Testsidan och Blindfold-servern körs på en hyrd server hos No Ack Hosting i Stockholm. Inget annat företag står framför servern, och webbservern som tar emot anslutningen för ingen logg över besöken.</p>
+  <figure class="bild">
+    <a href="bilder/efterat-sv.svg"><img src="bilder/efterat-sv.svg" width="560" height="560" alt="Din dator har fått adressen 192.0.2.10 utan att någon såg namnet. Sedan ansluter den till 192.0.2.10, sajten example.se. Nätet ser adressen och oftast sajtens namn, utom när sajten stöder ECH. Blindfold döljer uppslaget, inte besöket."></a>
+    <figcaption>Anslutningen till sajten efter uppslaget syns för nätet.</figcaption>
+  </figure>
+
+  <h2 id="prova">Så provar du</h2>
+  <p>På <a href="./">startsidan</a> kan du göra en blind fråga direkt i webbläsaren. Skriv ett domännamn och tryck på Slå upp. Webbläsaren krypterar frågan innan den skickas och visar efteråt hur stor frågan var och en kort kontrollsumma. Samma kontrollsumma ska synas i listan <a href="vad-servern-ser.html">Vad servern ser</a>.</p>
+  <p>Testsidan använder bara lager 2. Ett namn som inte finns i testdatabasen får svaret att det inte finns där, även om det finns på nätet. Första uppslaget tar några sekunder, eftersom webbläsaren först förbereder krypteringen.</p>
+  <p>Testsidan visar hur tekniken fungerar men är inget fullt skydd, eftersom koden som krypterar frågan kommer från samma server som tar emot frågan. Fullt skydd ger först den installerade klienten, som körs på din egen dator. Den finns för Linux och Windows och är inte publicerad. Läs mer om <a href="om.html">vad sidan lovar och inte lovar</a>.</p>
+</main>
+
+<footer class="fot">
+  <p>Sidan visar hur tekniken fungerar. Det fulla skyddet får du med den installerade klienten. Läs mer om <a href="om.html">vad sidan lovar och inte lovar</a>.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: install on your computer</title>
+<link rel="icon" href="../ikon.png" type="image/png">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" hreflang="sv" href="../installera.html">
+<link rel="alternate" hreflang="en" href="installera.html">
+<script type="module" src="../kopiera.js"></script>
+</head>
+<body>
+<header class="topp">
+  <a class="marke" href="index.html">Blindfold</a>
+  <a class="sprak" href="../installera.html" hreflang="sv" lang="sv">Svenska</a>
+  <nav aria-label="Pages">
+    <a href="index.html">Try it</a>
+    <a href="installera.html" class="nav-installera" aria-current="page">Install</a>
+    <a href="sa-fungerar.html">How it works</a>
+    <a href="teknik.html">Technical deep dive</a>
+    <a href="om.html">What the page promises</a>
+    <a href="vad-servern-ser.html">What the server sees</a>
+  </nav>
+</header>
+
+<main class="sida installera">
+  <h1>Install Blindfold on your computer</h1>
+  <p class="ingress">With Blindfold installed, the service on your own computer becomes the computer's DNS. Every name the computer looks up goes through it, with all three layers. Installing takes about a minute and is just as easy to undo.</p>
+  <p class="hopp">Choose your computer: <a href="#windows">Windows</a> <a href="#mac">Mac</a> <a href="#linux">Linux</a></p>
+
+  <section id="windows" aria-labelledby="windows-h">
+    <h2 id="windows-h">Windows</h2>
+    <ol>
+      <li><a href="https://github.com/404-persona/blindfold/releases/latest/download/blindfold-windows-x86_64.zip">Download Blindfold for Windows</a> (zip file).</li>
+      <li>Right-click the zip file and choose <strong>Extract All</strong>.</li>
+      <li>Open the new folder and double-click <strong>Installera Blindfold</strong>. Answer <strong>Yes</strong> when Windows asks whether the program may make changes.</li>
+    </ol>
+    <p>The program files are not signed with a certificate from Microsoft, so Windows may show the box <em>Windows protected your PC</em>. Click <strong>More info</strong> and then <strong>Run anyway</strong>. If you want to know what you are running first, read <a href="#granska">Review the code</a>.</p>
+    <p><strong>Remove Blindfold:</strong> open Settings, Apps, Installed apps, choose Blindfold and Uninstall.</p>
+  </section>
+
+  <section id="mac" aria-labelledby="mac-h">
+    <h2 id="mac-h">Mac</h2>
+    <p>Open Terminal (Applications, Utilities), paste the line below and press Return. Type your password when Terminal asks for it. Nothing shows while you type.</p>
+    <div class="kommando"><pre><code>curl -fsSL https://github.com/404-persona/blindfold/releases/latest/download/blindfold-installera.sh | sudo bash</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
+    <p><strong>Remove Blindfold:</strong></p>
+    <div class="kommando"><pre><code>sudo /usr/local/lib/blindfold/avinstallera.sh</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
+    <p>The Mac version is tested on GitHub's Mac machines but not yet on an ordinary Mac of a user.</p>
+  </section>
+
+  <section id="linux" aria-labelledby="linux-h">
+    <h2 id="linux-h">Linux</h2>
+    <p>Needs a computer with systemd, such as Ubuntu, Debian, Fedora or Arch. Open a terminal and run the line below.</p>
+    <div class="kommando"><pre><code>curl -fsSL https://github.com/404-persona/blindfold/releases/latest/download/blindfold-installera.sh | sudo bash</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
+    <p><strong>Remove Blindfold:</strong></p>
+    <div class="kommando"><pre><code>sudo /usr/local/lib/blindfold/avinstallera.sh</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
+  </section>
+
+  <section id="fungerar" aria-labelledby="fungerar-h">
+    <h2 id="fungerar-h">See that it works</h2>
+    <p>Run the command below in a terminal (on Windows in PowerShell). It shows how many lookups each layer answered.</p>
+    <div class="kommando"><pre><code>blindfold status</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
+  </section>
+
+  <section id="granska" aria-labelledby="granska-h">
+    <h2 id="granska-h">Review the code</h2>
+    <p>All of the code is open on <a href="https://github.com/404-persona/blindfold">GitHub</a> under the AGPL-3.0 license: the client, the server and this page. GitHub builds the program files straight from the code, and every file has an attestation of exactly which version of the code it was built from. Anyone with GitHub's command-line tool can check the attestation:</p>
+    <div class="kommando"><pre><code>gh attestation verify blindfold-linux-x86_64.tar.gz --repo 404-persona/blindfold</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
+    <p>If you want to read the installation script before running it, download it first, read it and then run it:</p>
+    <div class="kommando"><pre><code>curl -fsSLO https://github.com/404-persona/blindfold/releases/latest/download/blindfold-installera.sh
+less blindfold-installera.sh
+sudo bash blindfold-installera.sh</code></pre><button type="button" class="kopiera" hidden data-klar="Copied">Copy</button></div>
+  </section>
+
+  <section id="natet" aria-labelledby="natet-h">
+    <h2 id="natet-h">If the network stops working</h2>
+    <p>Remove Blindfold with the command for your computer above. It puts the DNS settings back as they were before the installation.</p>
+  </section>
+</main>
+
+<footer class="fot">
+  <p>Read more about <a href="om.html">what the page promises and does not promise</a>.</p>
+</footer>
+</body>
+</html>

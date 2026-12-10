@@ -1,0 +1,23 @@
+# name,ttl,a1;a2,aaaa1;aaaa2
+# Local copy (layer 1) fixture. Documentation address ranges only.
+# example.se and www.example.se also occur in names-small.csv.
+example.se,300,192.0.2.10;192.0.2.11,2001:db8::10;2001:db8::11
+www.example.se,300,192.0.2.10,2001:db8::10
+alpha.example.net,300,198.51.100.21,
+beta.example.net,300,198.51.100.22,2001:db8:2::22
+gamma.example.net,600,198.51.100.23;198.51.100.24,
+delta.example.net,600,198.51.100.25,2001:db8:2::25
+epsilon.example.net,900,198.51.100.26,
+zeta.example.net,900,198.51.100.27,2001:db8:2::27
+eta.example.net,300,198.51.100.28,
+theta.example.net,300,198.51.100.29,2001:db8:2::29
+iota.example.edu,3600,203.0.113.31,
+kappa.example.edu,3600,203.0.113.32,2001:db8:3::32
+lambda.example.edu,300,203.0.113.33;203.0.113.34,
+mu.example.edu,300,203.0.113.35,2001:db8:3::35
+nu.example.edu,120,203.0.113.36,
+xi.example.edu,120,203.0.113.37,2001:db8:3::37
+omicron.example.edu,300,203.0.113.38,
+pi.example.edu,300,203.0.113.39,2001:db8:3::39
+rho.example.info,300,192.0.2.41,
+sigma.example.info,300,192.0.2.42,2001:db8:4::42

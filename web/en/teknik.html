@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: technical deep dive</title>
+<link rel="icon" href="../ikon.png" type="image/png">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" hreflang="sv" href="../teknik.html">
+<link rel="alternate" hreflang="en" href="teknik.html">
+</head>
+<body>
+<header class="topp">
+  <a class="marke" href="index.html">Blindfold</a>
+  <a class="sprak" href="../teknik.html" hreflang="sv" lang="sv">Svenska</a>
+  <nav aria-label="Pages">
+    <a href="index.html">Try it</a>
+    <a href="installera.html" class="nav-installera">Install</a>
+    <a href="sa-fungerar.html">How it works</a>
+    <a href="teknik.html" aria-current="page">Technical deep dive</a>
+    <a href="om.html">What the page promises</a>
+    <a href="vad-servern-ser.html">What the server sees</a>
+  </nav>
+</header>
+
+<main class="sida">
+  <h1>Technical deep dive</h1>
+  <p class="ingress">This page describes how Blindfold is built and where its limits are. Unless stated otherwise, the figures are measured on a desktop computer (AMD Ryzen 9 5900X) with client and server on the same machine, over loopback. They say nothing about times over a real network.</p>
+
+  <h2 id="arkitektur">The architecture</h2>
+  <p>A local service, <code>blindfold-daemon</code>, runs on the computer and listens on <code>127.0.0.1:53</code> and <code>[::1]:53</code>. The computer's DNS points at it. The service answers from its cache or from layers 1, 2 and 3 in that order, and every answer gets a status with the layer and DNSSEC. The local service exists for Linux and Windows and has not been published. Mac has not been built.</p>
+  <p>On the server side, <code>blindfold-server</code> takes the queries over HTTP: <code>GET /v1/header</code> gives the database's version header and <code>POST /v1/pir</code> takes the blind query. The server behind the test page also hands out the files for layer 1 (<code>GET /v1/manifest.json</code>, <code>/v1/manifest.sig</code> and <code>/v1/files/</code>) and the witness (<code>GET /v1/witness.json</code>) to installed clients. The same witness is published in the git repository <code>github.com/404-persona/blindfold-vittne</code>, which the nightly build pushes to before the new version is put to use. The test page itself does not use them. The PIR computation itself is done by <code>pird</code>, a C++ service built on Google's HintlessPIR, which the server reaches over a Unix socket. <code>pird</code> holds the whole database in memory. <code>blindfold-builder</code> builds layers 1 and 2 every night. Layer 2 is renewed one seventh per night, so an entry in layer 2 is normally at most 7 days old. The builder sends its own DNS queries through a VPN tunnel, so that the name servers do not see the server's own address.</p>
+  <p>Layer 3 never goes to Blindfold. There the query goes through an outside relay to an outside resolver.</p>
+  <figure class="bild">
+    <a href="../bilder/arkitektur-en.svg"><img src="../bilder/arkitektur-en.svg" width="560" height="868" alt="On your computer, programs such as the web browser go to blindfold-daemon on 127.0.0.1:53, which has layer 1 with the local copy, layer 2 with the PIR client and layer 3 as a fallback. Layers 1 and 2 go through the web server Caddy, which keeps no log, to blindfold-server with /v1/header and /v1/pir, which also serves layer 1 and the witness. blindfold-daemon also fetches the witness from the witness repository on GitHub, past Cloudflare and the Blindfold server, and GitHub sees your IP address. The server reaches pird over a Unix socket. pird runs HintlessPIR with the whole database in memory. blindfold-builder builds layers 1 and 2 every night over VPN. Layer 3 goes to a relay, which sees your IP address, and on to a resolver, which sees the name. Layer 3 is not Blindfold."></a>
+    <figcaption>The parts of Blindfold and the paths between them.</figcaption>
+  </figure>
+
+  <h2 id="lager1">Layer 1: the signed copy</h2>
+  <p>Layer 1 is a local copy of the most common names with their A and AAAA records. The builder writes a snapshot (<code>.bfs</code>) with the whole copy and delta files (<code>.bfd</code>) with the changes between two versions. A manifest lists the files with checksums and pins the version header for layer 2. The manifest is signed with Ed25519, and the public key is built into the client.</p>
+  <p>The copy has three parts. The first is the most common domains in the Tranco list, both the domain and <code>www.</code> in front of it. The second is the most common of the other host names that computers look up, such as <code>fonts.gstatic.com</code> or the <code>api.</code> and <code>cdn.</code> names of the sites. They come from two public lists: the Cisco Umbrella list with host names from real DNS queries, and the Chrome UX Report list with the most visited websites among Chrome users who share statistics. The third is the names that do not fit in their column in layer 2. Nothing is collected from the users, and the lists are not filtered on content. The builder only removes names that cannot be looked up, such as names in local networks and IP addresses written as names, and a few names that only concern Cisco's own services.</p>
+  <p>The client checks the signature and the checksums before it uses a new version. When a witness is given, it also checks that the version is listed there. The witness is a list of versions and checksums. It protects against a split view, where the server gives a single client a version of its own in order to recognise its queries later, but only if the witness also comes through a second channel that the Blindfold server does not control. The second channel is the public git repository <code>github.com/404-persona/blindfold-vittne</code>. The installed client fetches <code>witness.json</code> from there and uses a snapshot, a delta or a PIR header only if it is listed with the same checksum both in the server's witness and in the repository. If a version is missing from the repository, the client keeps the last approved copy of layer 1, and a PIR header that is missing is not used: those names go to layer 3 instead, without any query or error reaching the server. GitHub may cache the file for a few minutes, so a new version is tried again later, and the nightly build switches to a new version only once the repository's public address shows it, or once it has waited 10 minutes without that happening. The versions the client has already confirmed are saved on the computer and used after a restart too, without reaching the repository. The client looks up the repository's address in layer 1 and layer 3, never with the computer's ordinary DNS, and HTTPS with certificate checks means that someone who lies about the address can only stop the check, not forge it.</p>
+  <p>The repository protects against the server showing a single user a version of its own without it showing in the repository's history. It does not protect against whoever holds the repository's write key, that is the build machine, which can change both the server and the repository. Full protection comes with a transparency log in a later stage. The test page does not check the repository, so there the protection against a split view is still conditional.</p>
+  <p>The client stores the highest version it has ever accepted and refuses a manifest that is older, or the same version with an older time. The mark does not depend on the stored copy being readable, so a damaged copy cannot be used to go back to an older version. A new version is written in full and then switched in with an atomic rename. If anything fails, the old copy is kept.</p>
+  <p>For 100,000 synthetic names the snapshot was 1.4 to 3.3 MB and a delta 17 to 39 kB. A lookup in the loaded copy took 0.20 µs. If all clients get the same files, the Blindfold server sees that a client downloaded them, and from which IP address. The installed client checks that the files really are the same for everyone against the witness repository, which the Blindfold server does not control. The test page does not make that check.</p>
+  <figure class="bild">
+    <a href="../bilder/lager1-en.svg"><img src="../bilder/lager1-en.svg" width="560" height="860" alt="The builder signs with Ed25519. It writes a snapshot (.bfs) with the whole copy, a delta (.bfd) with the changes since the last version, and a manifest and signature with checksums of the files. The files are meant to be the same for everyone. The client checks: 1, the signature with the built-in key. 2, the checksums in the manifest. 3, the witness and the repository, that is, that the version is listed there. 4, that the version is not older than before. The witness is also in a git repository that the server does not control, and both must list the version."></a>
+    <figcaption>The copy in layer 1 and the client's four checks.</figcaption>
+  </figure>
+
+  <h2 id="lager2">Layer 2: HintlessPIR</h2>
+  <p>Layer 2 is cryptographic PIR (Private Information Retrieval) with Google's HintlessPIR. The database is a matrix of 2,048 rows and 40,960 columns with one byte per cell, so 83,886,080 bytes. A column holds 2,048 bytes, that is 32 slots of 64 bytes. A slot is a record with an 8-byte tag, a TTL and at most two IPv4 and two IPv6 addresses.</p>
+  <p>The client works out the name's column with SipHash-1-3 and a key from the version header, and fetches the whole column with a blind query. The right slot in the column is found with the tag, which is also computed with SipHash. In the measurement with 1,000,000 synthetic names, 0.675 percent of the names did not fit in their column. Those names go into layer 1.</p>
+  <p>The database holds the next level of names from the same sources: more domains from the Tranco list and more host names from the two other lists, by rank. The names in layer 1 are also in the test database, so that the test page can answer them, since it only asks layer 2. The installed client asks layer 1 first and sends no PIR query for those names. The builder fills at most 78 percent of the slots. In a test build with synthetic names, 0.86 percent of the names then did not fit in their column, against 4.9 percent at 95 percent. The names that come last by rank are left out when the database is full.</p>
+
+  <h3>The idea behind LWE</h3>
+  <p>The query is built on LWE (Learning With Errors). The client picks a secret vector <var>s</var> of 1,400 numbers modulo 2<sup>32</sup>. There is also a public matrix <var>A</var> of 40,960 × 1,400 numbers, computed from a seed in the server's public parameters. The query for column <var>j</var> is</p>
+  <p class="formel">q = A·s + e + Δ·u_j</p>
+  <p>where <var>e</var> is a small random noise, Δ a large scaling factor and <var>u_j</var> a vector with a one in position <var>j</var> and zeros elsewhere. Without <var>s</var>, <var>q</var> cannot be told apart from random numbers, and so <var>j</var> cannot be seen. That is what the LWE assumption says.</p>
+  <p>The server multiplies the database <var>D</var> by the query and gets 2,048 numbers:</p>
+  <p class="formel">D·q = D·A·s + D·e + Δ·D·u_j</p>
+  <p>The last term is Δ times column <var>j</var>. The server touches every cell of <var>D</var>, so every query costs the same whichever column it is about.</p>
+  <p>To remove <var>D·A·s</var> the client needs <var>H = D·A</var>. In simpler PIR schemes of the same kind, the client downloads <var>H</var> in advance, a so-called hint. HintlessPIR instead lets the server compute <var>H·s</var> for the client with a second encrypted computation (LinPIR, built on RLWE), where <var>s</var> is sent encrypted in the query. The client decrypts <var>H·s</var>, subtracts it and rounds away the noise:</p>
+  <p class="formel">D·q − H·s = Δ·(column j) + D·e  gives  column j</p>
+  <p>The query carries no lasting client ID. The keys for LinPIR come with every query, and the server keeps nothing about the client between queries.</p>
+  <figure class="bild">
+    <a href="../bilder/lager2-en.svg"><img src="../bilder/lager2-en.svg" width="560" height="900" alt="The client has a secret vector s of 1,400 numbers, a public matrix A of 40,960 by 1,400 numbers and a vector u_j with a one in column j. It sends q = A·s + e + Δ·u_j, 40,960 numbers or 163,840 bytes, and s encrypted for LinPIR, 532,624 bytes in all. The server has the database D of 2,048 by 40,960 bytes, computes D·q over every cell and H·s encrypted, where H = D·A. The answer is 2,048 numbers and the LinPIR answer, 377,044 bytes in all. The client computes D·q minus H·s, which is Δ times column j plus noise. Rounding gives column j: 2,048 bytes, 32 slots of 64 bytes. The right slot is found with an 8-byte tag."></a>
+    <figcaption>A blind query in layer 2 from start to finish.</figcaption>
+  </figure>
+
+  <h3>Sizes and times</h3>
+  <p>Every query and every answer has exactly the same length, whatever name is looked up, and the server refuses a query of the wrong length.</p>
+  <table class="matt">
+    <thead><tr><th scope="col">Measure</th><th scope="col">Value</th></tr></thead>
+    <tbody>
+      <tr><td>The query, of which 163,840 bytes are the vector <var>q</var> (40,960 numbers of 4 bytes) and the rest the LinPIR part</td><td>532,624 bytes</td></tr>
+      <tr><td>The answer, of which 8,192 bytes are <var>D·q</var> (2,048 numbers of 4 bytes) and the rest the LinPIR answer</td><td>377,044 bytes</td></tr>
+      <tr><td>The client's matrix <var>A</var> in memory</td><td>about 229 MB</td></tr>
+      <tr><td>The server, the whole <code>POST /v1/pir</code> seen from the client, median</td><td>about 170 ms</td></tr>
+      <tr><td>One lookup with the <code>blindfold</code> command, median</td><td>about 190 ms</td></tr>
+      <tr><td>The test page in Chromium, first lookup, of which 2.2 to 2.3 s to build the client</td><td>about 2.6 s</td></tr>
+      <tr><td>The test page, following lookups, median</td><td>about 240 ms</td></tr>
+      <tr><td>The test page, peak memory in the browser</td><td>about 380 MB</td></tr>
+      <tr><td>The test page with the processor slowed down four times, an estimate for a slow phone: first and following lookups</td><td>about 9 s and 0.4 s</td></tr>
+      <tr><td><code>pird</code> loads the database</td><td>13.4 s</td></tr>
+    </tbody>
+  </table>
+  <p>The times are measured with the database at full shape, 2,048 × 40,960. They depend on the shape and not on how many names the database has, because the query and the answer always have the same size and the server always computes over the whole database.</p>
+
+  <h2 id="lager3">Layer 3: relay and resolver</h2>
+  <p>Layer 3 is used when the name is in neither layer 1 nor layer 2. Record types other than A and AAAA, for example MX, TXT and SRV, also go there, and so do the host names of the server and of the second channel when they are not in layer 1. In the installed client it is on by default, and it is not protected by Blindfold. The test page does not use layer 3. In layer 3 the client sends the query through an outside relay to an outside resolver, with Anonymized DNSCrypt first and Oblivious DoH (ODoH) when the list has too few DNSCrypt pairs. The relay sees the client's IP address but only an encrypted query. The resolver sees the name but only the relay's address. The PIR query and layer 3 never run at the same time.</p>
+  <p>The pairs come from a default list in the repository, which the builder makes from the DNSCrypt project's signed lists. Relay and resolver must have different operators. For DNSCrypt they must not share a network either, that is an IP address, an IPv4 /24 or an IPv6 /48. By its own description, the resolver must have DNSSEC, no logs and no filtering. Cloudflare is excluded by operator, host name and IP address. Cloudflare stands in front of Blindfold and could otherwise match the time and IP address of a miss in layer 2 with the query that comes right after.</p>
+  <p>The client validates the answers in layer 3 itself with DNSSEC, with the root's keys 20326 and 38696 built in as the anchor. The whole chain is fetched through the same pair as the query, so that no new party sees the zone. An answer that fails gives an error (SERVFAIL), and no new pair is tried. If layer 3 cannot be reached, the client answers with an error instead of falling back to plain DNS.</p>
+  <p>The default list from 2026-11-27 has 344 resolvers and 259 relays for DNSCrypt, 38,874 possible pairs, and 121 targets and 2 relays for ODoH. After a fix, all 20 real lookups through DNSCrypt with the <code>blindfold</code> command succeeded, with a median of 2.7 s. The command fetches the whole DNSSEC chain from the root for every lookup, four to seven queries in a row through the relay. The installed service keeps the keys in a cache and uses the fastest pairs. In the measurement on 2026-11-30 the median for layer 3 in the service was 0.94 s after warming up.</p>
+  <figure class="bild">
+    <a href="../bilder/lager3-en.svg"><img src="../bilder/lager3-en.svg" width="560" height="760" alt="The client encrypts the query for the resolver and sends it to the relay. The relay sees your IP address and an encrypted query, not the name. The resolver sees the name and the relay's address, not your IP address. The answer goes back the same way, and the client checks it with DNSSEC from the root. Rules for the pairs: never Cloudflare, different operators, different networks for DNSCrypt. Layer 3 is on in the installed client but not on the test page."></a>
+    <figcaption>Layer 3 splits who sees what between two outside parties.</figcaption>
+  </figure>
+
+  <h2 id="hotmodell">Who sees what</h2>
+  <table class="hot">
+    <thead><tr><th scope="col">Who</th><th scope="col">Sees</th><th scope="col">Does not see</th></tr></thead>
+    <tbody>
+      <tr>
+        <th scope="row">The internet provider and others along the way</th>
+        <td data-rubrik="Sees"><ul><li>That you connect to Blindfold, when and how much data</li><li>The connection to the site afterwards: the address and usually the name, except with ECH</li><li>In layer 3: that you connect to a relay</li></ul></td>
+        <td data-rubrik="Does not see">The names in layers 1 and 2</td>
+      </tr>
+      <tr>
+        <th scope="row">The Blindfold server</th>
+        <td data-rubrik="Sees"><ul><li>That a query came, when and how big it was (always the same size)</li><li>Your IP address during the query, but it is not stored</li><li>That the name was not in layer 1</li><li>That a client downloaded the manifest, the signature, the witness or the files under /v1/files/</li></ul></td>
+        <td data-rubrik="Does not see">Which name you looked up, which answer you got, and anything about layer 3</td>
+      </tr>
+      <tr>
+        <th scope="row">No Ack Hosting, which runs the server</th>
+        <td data-rubrik="Sees"><ul><li>That your computer connects to the server, from which IP address, when and how much data</li><li>Everything on the server, if the company goes into the virtual machine</li></ul></td>
+        <td data-rubrik="Does not see">The name in layer 2, as long as the test page's code is not changed. The installed client's code does not come from the server.</td>
+      </tr>
+      <tr>
+        <th scope="row">The relay in layer 3</th>
+        <td data-rubrik="Sees"><ul><li>Your IP address, when you ask and an encrypted query</li></ul></td>
+        <td data-rubrik="Does not see">The name</td>
+      </tr>
+      <tr>
+        <th scope="row">The resolver in layer 3</th>
+        <td data-rubrik="Sees"><ul><li>The name and the relay's address</li></ul></td>
+        <td data-rubrik="Does not see">Your IP address, as long as it does not work together with the relay</td>
+      </tr>
+      <tr>
+        <th scope="row">GitHub, where the witness repository is (installed client only)</th>
+        <td data-rubrik="Sees"><ul><li>Your IP address when the client fetches the list in the witness repository</li><li>That the computer runs Blindfold</li><li>How often the client fetches the list: once per new version, and while a version waits at most once a minute. When the service starts it fetches the list only if it has no confirmation saved</li></ul></td>
+        <td data-rubrik="Does not see">Any name you look up. The client finds GitHub's address in layer 1, and only when the copy lacks it in layer 3, where the resolver then sees just that name.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="granser">Limits and honest caveats</h2>
+  <ul class="forbehall">
+    <li><strong>The test page rests on trust.</strong> The code that encrypts the query comes from the Blindfold server, the same way the query goes. The server could send other code, so the server and whoever runs it have to be trusted. The full protection comes from the installed client.</li>
+    <li><strong>The connection afterwards is visible.</strong> The network sees which address the computer connects to after the lookup, and usually the site's name, unless the site supports Encrypted Client Hello (ECH).</li>
+    <li><strong>Timing is visible.</strong> A lookup in layer 2 when a page loads shows that something outside layer 1 was looked up, but not what. Cover traffic against such timing patterns has not been built.</li>
+    <li><strong>Programs that ask on their own are not protected.</strong> A program that makes its own DNS lookups past the system, for example a browser with its own secure DNS turned on, bypasses Blindfold until that setting is changed.</li>
+    <li><strong>Split view.</strong> The installed client compares the server's witness with the repository <code>github.com/404-persona/blindfold-vittne</code>, a second channel that the Blindfold server does not control. That does not protect against whoever holds the repository's write key, that is the build machine, until a transparency log exists in a later stage. The test page does not make that check, so for it the protection is conditional.</li>
+    <li><strong>Layer 3 relies on two parties not working together.</strong> dnscry.pt is on one side of 94 percent of the DNSCrypt pairs, so a little more than nine in ten lookups in layer 3 go through dnscry.pt, as relay or as resolver.</li>
+    <li><strong>Only names from the lists.</strong> Layers 1 and 2 only hold names from the public lists. A host name that none of the lists includes, for example an uncommon name under a small site, goes to layer 3.</li>
+    <li><strong>DNSSEC in layers 1 and 2.</strong> The client cannot validate those records itself without asking outsiders about the name. The builder walks the DNSSEC chain from the root when it looks up the names, and every record carries the builder's flag, checked by the builder or unsigned. So the client relies on the builder's check.</li>
+    <li><strong>The web server and the provider.</strong> The web server Caddy in front of the Blindfold server has no access log, and the error logs, where the IP address could otherwise end up, are turned off. The server is a rented virtual machine at No Ack Hosting, and as with any rented server it cannot be ruled out that the provider gets into it. The name blindfold.404haven.se is looked up at Cloudflare, which runs DNS for 404haven.se. Cloudflare then sees which resolver asked, but no traffic to the test page or the server. What is said about what is kept applies to the Blindfold server and the web server.</li>
+    <li><strong>The measurements.</strong> The times are measured on one computer over loopback and in headless Chromium. The phone figures are estimated and not measured on a phone, and 360 to 380 MB of memory may be too much for simpler phones.</li>
+    <li><strong>The size of the database.</strong> The work per query grows with the whole database. It cannot be split up by name, because the choice of part would then reveal something about the name. More users therefore need more servers.</li>
+    <li><strong>The code.</strong> The code is meant to become open source but has not been published yet.</li>
+  </ul>
+</main>
+
+<footer class="fot">
+  <p>The page shows how the technology works. The full protection comes with the installed client. Read more about <a href="om.html">what the page promises and does not promise</a>.</p>
+</footer>
+</body>
+</html>

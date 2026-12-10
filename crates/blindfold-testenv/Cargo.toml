@@ -1,0 +1,30 @@
+[package]
+name = "blindfold-testenv"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Local layer 3 test environment: signed-zone DNS server, ODoH target and relay (loopback only, test tool)"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+blindfold-l3 = { path = "../blindfold-l3", features = ["testzone"] }
+base64 = "0.22"
+odoh-rs = "1.0.5"
+tiny_http = "0.12"
+ureq = { version = "2", default-features = false, features = ["tls"] }
+rand = "0.10"
+bytes = "1"
+serde_json = "1"
+
+[[bin]]
+name = "bf-testdns"
+path = "src/bin/bf-testdns.rs"
+
+[[bin]]
+name = "bf-odoh"
+path = "src/bin/bf-odoh.rs"
+
+[[bin]]
+name = "bf-stamp"
+path = "src/bin/bf-stamp.rs"

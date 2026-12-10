@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="720" viewBox="0 0 560 720" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Liberation Sans', sans-serif" role="img">
+  <title>En blind fråga</title>
+  <rect x="0" y="0" width="560" height="720" fill="#ffffff"/>
+  <rect x="20" y="20" width="520" height="104" rx="16" fill="#eef4fb" stroke="#1f5fa8" stroke-width="3"/>
+  <text x="44" y="56" font-size="24" font-weight="700" fill="#14202b">Din dator</text>
+  <path d="M505 46 v-4 a6 6 0 0 1 12 0 v4" fill="none" stroke="#1f5fa8" stroke-width="3"/>
+  <rect x="500" y="45" width="22" height="15" rx="3" fill="#1f5fa8"/>
+  <text x="44" y="88" font-size="20" fill="#3a4a58">Frågan låses med en nyckel</text>
+  <text x="44" y="114" font-size="20" fill="#3a4a58">som bara din dator har.</text>
+  <line x1="90" y1="128" x2="90" y2="208" stroke="#14202b" stroke-width="3"/>
+  <polygon points="90.0,208.0 82.8,196.0 97.2,196.0" fill="#14202b"/>
+  <path d="M117 162 v-4 a6 6 0 0 1 12 0 v4" fill="none" stroke="#14202b" stroke-width="3"/>
+  <rect x="112" y="161" width="22" height="15" rx="3" fill="#14202b"/>
+  <text x="146" y="160" font-size="20" fill="#14202b">låst fråga,</text>
+  <text x="146" y="186" font-size="20" fill="#14202b">alltid lika stor</text>
+  <rect x="20" y="214" width="520" height="268" rx="16" fill="#f3f4f6" stroke="#3a4a58" stroke-width="3"/>
+  <text x="44" y="252" font-size="24" font-weight="700" fill="#14202b">Blindfold-servern</text>
+  <rect x="44" y="272" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="92" y="272" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="140" y="272" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="188" y="272" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="236" y="272" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="284" y="272" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="332" y="272" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="380" y="272" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="428" y="272" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="476" y="272" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="44" y="304" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="92" y="304" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="140" y="304" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="188" y="304" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="236" y="304" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="284" y="304" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="332" y="304" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="380" y="304" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="428" y="304" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="476" y="304" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="44" y="336" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="92" y="336" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="140" y="336" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="188" y="336" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="236" y="336" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="284" y="336" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="332" y="336" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="380" y="336" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="428" y="336" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <rect x="476" y="336" width="40" height="24" rx="3" fill="#9db4cc"/>
+  <text x="44" y="404" font-size="20" fill="#3a4a58">Räknar på varje ruta i hela</text>
+  <text x="44" y="430" font-size="20" fill="#3a4a58">databasen, varje gång. Därför</text>
+  <text x="44" y="456" font-size="20" fill="#3a4a58">syns det inte vilken du ville ha.</text>
+  <line x1="90" y1="486" x2="90" y2="566" stroke="#14202b" stroke-width="3"/>
+  <polygon points="90.0,566.0 82.8,554.0 97.2,554.0" fill="#14202b"/>
+  <path d="M117 520 v-4 a6 6 0 0 1 12 0 v4" fill="none" stroke="#14202b" stroke-width="3"/>
+  <rect x="112" y="519" width="22" height="15" rx="3" fill="#14202b"/>
+  <text x="146" y="532" font-size="20" fill="#14202b">låst svar</text>
+  <rect x="20" y="572" width="520" height="128" rx="16" fill="#eef4fb" stroke="#1f5fa8" stroke-width="3"/>
+  <text x="44" y="608" font-size="24" font-weight="700" fill="#14202b">Din dator</text>
+  <text x="44" y="642" font-size="20" fill="#3a4a58">Bara din dator kan låsa upp</text>
+  <text x="44" y="670" font-size="20" fill="#3a4a58">svaret: example.se = 192.0.2.10</text>
+</svg>

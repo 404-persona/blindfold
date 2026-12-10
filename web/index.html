@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: en DNS-tjänst som inte får veta vad du slår upp</title>
+<link rel="icon" href="ikon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="sv" href="./">
+<link rel="alternate" hreflang="en" href="en/index.html">
+<script type="module" src="app.js"></script>
+</head>
+<body class="start">
+<header class="topp">
+  <a class="marke" href="./">Blindfold</a>
+  <a class="sprak" href="en/index.html" hreflang="en" lang="en">English</a>
+  <nav aria-label="Sidor">
+    <a href="./" aria-current="page">Testa</a>
+    <a href="installera.html" class="nav-installera">Installera</a>
+    <a href="sa-fungerar.html">Så fungerar det</a>
+    <a href="teknik.html">Teknisk fördjupning</a>
+    <a href="om.html">Vad sidan lovar</a>
+    <a href="vad-servern-ser.html">Vad servern ser</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Blindfold: DNS som inte ser vad du slår upp</h1>
+  <p class="ingress">Datorn frågar en DNS-server efter adressen till varje webbplats du öppnar, och den servern ser vilka sidor du besöker. Blindfold svarar utan att någon server får veta vilket namn du frågade efter.</p>
+
+  <noscript>
+    <p class="ruta fel">Sidan behöver JavaScript och WebAssembly för att kryptera frågan här i webbläsaren. Utan dem skickas ingenting.</p>
+  </noscript>
+
+  <section id="saknas" class="ruta fel" hidden role="alert">
+    <p id="saknas-av" hidden>Den här webbläsaren har inte WebAssembly påslaget. Sidan behöver det för att kryptera frågan här i webbläsaren. Utan det skickas ingenting.</p>
+    <p id="saknas-gammal" hidden>Den här webbläsaren är för gammal för sidan. Krypteringen behöver delar av WebAssembly som bara nyare webbläsare har, till exempel Safari från version 16.4. Därför skickas ingenting.</p>
+  </section>
+
+  <section id="inte-igang" class="ruta lugn" hidden role="status">
+    <p>Testuppslaget är inte igång ännu. Läs gärna <a href="sa-fungerar.html">hur Blindfold fungerar</a> eller den <a href="teknik.html">tekniska fördjupningen</a> under tiden.</p>
+  </section>
+
+  <form id="uppslag" class="uppslag" autocomplete="off" aria-labelledby="testa">
+    <h2 id="testa">Testa själv</h2>
+    <label for="namn" class="dold">Domännamn</label>
+    <div class="rad">
+      <input id="namn" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="example.se" maxlength="300" required>
+      <button type="submit">Slå upp</button>
+    </div>
+    <p class="exempelrad"><span>Exempel:</span> <button type="button" class="exempel" data-namn="svt.se">svt.se</button><button type="button" class="exempel" data-namn="wikipedia.org">wikipedia.org</button><button type="button" class="exempel" data-namn="github.com">github.com</button></p>
+    <p class="hjalp">Namnet krypteras här i webbläsaren och lämnar den aldrig i klartext. Jämför sedan frågans kontrollsumma med listan <a href="vad-servern-ser.html">Vad servern ser</a>, där bara syns att en fråga kom.</p>
+  </form>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <section id="resultat" class="ruta resultat" hidden aria-labelledby="svar">
+    <p id="lager" class="lager">Lager 2: blind fråga</p>
+    <h2 id="svar" class="svar"></h2>
+    <p id="rensat" class="forklaring" hidden></p>
+    <ul id="adresser" class="adresser"></ul>
+    <p id="ogiltigt" class="forklaring" hidden></p>
+
+    <div id="skickat" class="skickat">
+      <h3>Det här skickades till servern</h3>
+      <dl class="fakta">
+        <div>
+          <dt>Frågans storlek</dt>
+          <dd><span id="storlek" class="tal"></span> byte. Alla frågor är lika stora, vilket namn du än slår upp.</dd>
+        </div>
+        <div>
+          <dt>Början av det krypterade blocket</dt>
+          <dd><code id="hex32" class="hex"></code>
+          <span class="forklaring">De första 32 hexsiffrorna. Nästa fråga om samma namn ser helt annorlunda ut.</span></dd>
+        </div>
+        <div>
+          <dt>Kontrollsumma</dt>
+          <dd><code id="sha8" class="hex"></code>
+          <span class="forklaring">De första 8 hexsiffrorna av SHA-256 över hela blocket.</span></dd>
+        </div>
+      </dl>
+      <p>Leta efter kontrollsumman i listan <a href="vad-servern-ser.html">Vad servern ser</a>. Där finns bara minuten, storleken och kontrollsumman för varje fråga, aldrig namnet.</p>
+    </div>
+  </section>
+
+  <section id="fel" class="ruta fel" hidden role="alert"></section>
+
+  <section class="tre-lager" aria-labelledby="lagren">
+    <h2 id="lagren">Tre lager</h2>
+    <ul>
+      <li><strong>Lager 1, på din dator.</strong> En signerad kopia av de vanligaste namnen. Frågan lämnar aldrig datorn.</li>
+      <li><strong>Lager 2, blind fråga.</strong> Servern räknar på en krypterad fråga och ser inte namnet. Det är det du provar här.</li>
+      <li><strong>Lager 3, via ombud.</strong> Övriga namn går krypterat genom ett ombud. Ingen ser både vem du är och namnet.</li>
+    </ul>
+    <p class="installera-rad"><span>Hela skyddet ger klienten som installeras på datorn och tar över datorns DNS.</span> <a class="knapp" href="installera.html">Installera Blindfold</a></p>
+  </section>
+</main>
+
+<footer class="fot">
+  <p>Testsidan visar lager 2. Läs mer om <a href="om.html">vad sidan lovar och inte lovar</a>.</p>
+</footer>
+</body>
+</html>

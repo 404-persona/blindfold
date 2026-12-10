@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: vad sidan lovar och inte lovar</title>
+<link rel="icon" href="ikon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="sv" href="om.html">
+<link rel="alternate" hreflang="en" href="en/om.html">
+</head>
+<body>
+<header class="topp">
+  <a class="marke" href="./">Blindfold</a>
+  <a class="sprak" href="en/om.html" hreflang="en" lang="en">English</a>
+  <nav aria-label="Sidor">
+    <a href="./">Testa</a>
+    <a href="installera.html" class="nav-installera">Installera</a>
+    <a href="sa-fungerar.html">Så fungerar det</a>
+    <a href="teknik.html">Teknisk fördjupning</a>
+    <a href="om.html" aria-current="page">Vad sidan lovar</a>
+    <a href="vad-servern-ser.html">Vad servern ser</a>
+  </nav>
+</header>
+
+<main class="sida">
+  <h1>Vad sidan lovar och inte lovar</h1>
+  <p class="ingress">Blindfold är en DNS-tjänst där leverantören inte kan se vilka namn du slår upp. Testsidan låter dig prova själva tekniken i webbläsaren.</p>
+
+  <h2>Det här visar testsidan</h2>
+  <p>När du skriver ett namn räknar din webbläsare fram en krypterad fråga. Servern räknar på hela sin databas med den krypterade frågan och skickar tillbaka ett krypterat svar. Bara din webbläsare kan låsa upp svaret. Servern får aldrig veta vilket namn du skrev.</p>
+  <p>Alla frågor är lika stora, vilket namn du än skriver. Sidan visar frågans storlek, början av det krypterade blocket och en kontrollsumma. Samma kontrollsumma ska finnas i listan <a href="vad-servern-ser.html">Vad servern ser</a>, så att du kan se att det är samma block som kom fram.</p>
+  <p>Blindfold-servern ser att en fråga kom, när den kom och från vilken IP-adress. Den sparar inte IP-adressen. I listan finns bara minuten, storleken och kontrollsumman för varje fråga, i högst 15 minuter och för högst 500 frågor.</p>
+
+  <h2>Det här lovar testsidan inte</h2>
+  <p>Sidan och koden som krypterar frågan kommer från samma server som tar emot frågan. Den som levererar sidan levererar alltså också koden. En server som ville illa skulle kunna skicka annan kod, som skickar iväg det du skriver. Därför är testsidan en visning av tekniken och inget fullt skydd.</p>
+  <p>Det fulla skyddet får du med den installerade klienten. Den finns på din egen dator, och dess kod byts inte ut när du besöker en sida.</p>
+  <p>Testsidan och Blindfold-servern körs på en hyrd virtuell server hos No Ack Hosting i Stockholm. Inget annat företag står framför servern. Webbservern Caddy tar emot den krypterade anslutningen och skickar den vidare till Blindfold-servern. Caddy för ingen logg över besöken, och felloggarna, där din IP-adress annars kan hamna, är avstängda. No Ack Hosting driver nätet och maskinerna. Företaget ser att din dator ansluter till servern, när och hur mycket data, men inte vad som skickas i den krypterade anslutningen, så länge det inte går in i själva servern. Det som står här om vad som sparas gäller Blindfold-servern och webbservern.</p>
+  <p>En server som ville illa skulle också kunna ge en enskild besökare en egen version av databasen och sedan se vilka frågor som kommer mot just den. Mot det skyddar att kontrollsummorna för varje version av databasen publiceras på ett ställe som Blindfold-servern inte styr, och att de kontrolleras. Det stället är det publika git-repot <code>github.com/404-persona/blindfold-vittne</code>, som nattbygget skriver till innan en ny version tas i bruk. När den andra kanalen är på, vilket den är som standard, använder den installerade klienten en version bara om den finns där med samma kontrollsumma som i serverns vittne. Då syns en egen version för en enskild användare i repots historik, som vem som helst kan läsa. Repot skyddar däremot inte mot den som har skrivnyckeln, alltså byggmaskinen, eftersom den kan ändra både servern och repot. Det fulla skyddet kommer med en transparenslogg i en senare etapp. Testsidan gör inte den kontrollen, så för testsidan är skyddet mot delad vy fortfarande villkorat.</p>
+  <p>Löftet gäller vad frågan innehåller, inte när den kommer. Servern ser när varje fråga kommer, och den installerade klienten frågar just när ett namn behövs, till exempel när en sida laddas. Tiden kan alltså avslöja att något slogs upp, men inte vad.</p>
+  <p>Längre fram kan koden och sidans byggen komma att publiceras med kontrollsummor. Då skulle den som vill kunna kontrollera att sidan kör den publicerade koden. Något sådant är inte bestämt.</p>
+
+  <h2 id="kontrollsumma">Så räknas kontrollsumman fram</h2>
+  <p>Kontrollsumman är de första 8 hexsiffrorna av SHA-256 över hela den krypterade frågan. Webbläsaren räknar fram den innan frågan skickas, och servern räknar fram den på samma sätt när frågan kommer fram. Därför ska samma kontrollsumma synas på testsidan och i listan <a href="vad-servern-ser.html">Vad servern ser</a>.</p>
+  <p>Frågan krypteras med ny slump varje gång. Två frågor om samma namn får därför olika kontrollsummor, och kontrollsumman går inte att räkna tillbaka till namnet.</p>
+
+  <h2>De tre lagren</h2>
+  <figure>
+    <a href="bilder/sa-fungerar-blindfold-sv.svg"><img src="bilder/sa-fungerar-blindfold-sv.svg" width="1600" height="1310" alt="Bild över hur Blindfold fungerar. Din dator slår upp example.se. I lager 1 finns de vanligaste namnen redan i en lokal kopia, och då svarar datorn direkt. Annars skickar datorn en krypterad fråga till Blindfold-servern i lager 2. Servern räknar på hela databasen, vars form rymmer cirka 1 miljon namn, och skickar tillbaka ett krypterat svar som bara din dator kan låsa upp. Servern ser att en fråga kom, när, varifrån och hur stor, men aldrig namnet. Lager 3 är en reserv utanför Blindfold, via ett ombud som ser IP-adressen men inte namnet. Lager 3 är påslaget i den installerade klienten men används inte av testsidan. Längst ned: skyddet är matematiskt, 190 millisekunder per uppslag mätt på en dator och inte över nätet, och anslutningen efteråt syns för nätet."></a>
+    <figcaption>Så fungerar Blindfold med den installerade klienten. Testsidan använder bara lager 2. Tryck på bilden för att se den i full storlek.</figcaption>
+  </figure>
+  <ul class="lagerlista">
+    <li><strong>Lager 1: lokal kopia</strong>
+    Den installerade klienten har en signerad kopia av de vanligaste namnen på din dator. Finns namnet där svarar klienten direkt, utan att fråga någon. Testsidan använder inte lager 1, eftersom kopian är för stor för att hämtas till en webbläsare. Servern bakom testsidan delar ut kopian och vittnet till installerade klienter, och klienten jämför vittnet med repot <code>github.com/404-persona/blindfold-vittne</code>.</li>
+    <li><strong>Lager 2: blind fråga</strong>
+    Finns namnet inte i kopian ställer klienten en krypterad fråga till Blindfold-servern. Servern räknar på varje rad i databasen och kan inte se vilken rad frågan gällde. Det är det här testsidan visar. Ett namn som inte finns i lager 2 får svaret att det inte finns i testdatabasen, även om det finns på nätet.</li>
+    <li><strong>Lager 3: reserv utanför Blindfold</strong>
+    Saknas namnet i både lager 1 och lager 2 frågar den installerade klienten en vanlig namnserver via ett ombud. Ombudet ser din IP-adress men inte namnet, och namnservern ser namnet men inte din IP-adress. Det skyddet håller bara så länge ombudet och namnservern inte samarbetar, och det är inte en del av Blindfolds skydd. Lager 3 är påslaget från början i den installerade klienten. Testsidan använder inte lager 3.</li>
+  </ul>
+</main>
+
+<footer class="fot">
+  <p><a href="./">Tillbaka till testsidan</a></p>
+</footer>
+</body>
+</html>

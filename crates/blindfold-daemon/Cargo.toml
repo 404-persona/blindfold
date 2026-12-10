@@ -1,0 +1,60 @@
+[package]
+name = "blindfold-daemon"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Blindfold local DNS service: DNS over UDP and TCP on loopback, answered by blindfold-client"
+license = "AGPL-3.0-only"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "blindfold-daemon"
+path = "src/main.rs"
+
+[features]
+# Integration tests against the local test environment (tests/dns.rs).
+# Need prebuilt test tools, see testenv/README.md.
+testenv = []
+
+[[test]]
+name = "dns"
+required-features = ["testenv"]
+
+[[test]]
+name = "jobs"
+required-features = ["testenv"]
+
+[dependencies]
+blindfold-client = { path = "../blindfold-client" }
+blindfold-l3 = { path = "../blindfold-l3" }
+# The new ID of a query sent to the plain DNS fallback.
+getrandom = "0.2"
+# --server and --witness: is the host an IP literal?
+url = "2"
+# The random sample of the layer 3 pair measurement (as blindfold-l3).
+rand = "0.9"
+
+[target.'cfg(unix)'.dependencies]
+# SIGTERM and SIGINT: blocked in every thread, taken by sigwait (src/platform/unix.rs).
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+# Windows tjänsthanterare (src/platform/scm.rs). Mullvads crate, MIT eller Apache-2.0.
+windows-service = "=0.8.1"
+
+[dev-dependencies]
+base64 = "0.22"
+# tests/jobs.rs: a stored copy in a format this version cannot read, signed
+# with the test key.
+ed25519-dalek = "2"
+sha2 = "0.10"
+libc = "0.2"
+serde_json = "1"
+# tests/jobs.rs: the recording front in front of blindfold-server.
+tiny_http = "0.12"
+ureq = { version = "2", default-features = false }
+
+[[test]]
+name = "stats"

@@ -1,0 +1,43 @@
+[package]
+name = "blindfold-cli"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Blindfold command line client: blind DNS lookups against a Blindfold server"
+license = "AGPL-3.0-only"
+
+[[bin]]
+name = "blindfold"
+path = "src/main.rs"
+
+[features]
+# Integration tests against the local test environment (tests/layer3.rs).
+# Need prebuilt test tools, see testenv/README.md.
+testenv = []
+
+[[test]]
+name = "layer3"
+required-features = ["testenv"]
+
+[dependencies]
+blindfold-proto = { path = "../blindfold-proto" }
+blindfold-core = { path = "../blindfold-core" }
+blindfold-l3 = { path = "../blindfold-l3" }
+blindfold-client = { path = "../blindfold-client" }
+getrandom = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+# `blindfold status`: nätgränssnittens DNS-servrar (src/dns_windows.rs). Samma
+# version som windows-service drar in.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }
+
+[dev-dependencies]
+base64 = "0.22"
+libc = "0.2"
+# The tests talk to the stand-in servers themselves.
+ureq = { version = "2", default-features = false, features = ["tls"] }
+serde_json = "1"
+hex = "0.4"
+# tests/vittne2.rs: the two witnesses on loopback.
+tiny_http = "0.12"
+sha2 = "0.10"

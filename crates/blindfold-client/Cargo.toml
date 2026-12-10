@@ -1,0 +1,56 @@
+[package]
+name = "blindfold-client"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Blindfold lookup flow (cache, layers 1, 2 and 3), shared by the CLI and the daemon"
+license = "AGPL-3.0-only"
+
+[features]
+# Integration tests against the local test environment (tests/flow.rs).
+# Need prebuilt test tools, see testenv/README.md.
+testenv = []
+
+[[test]]
+name = "flow"
+required-features = ["testenv"]
+
+[[test]]
+name = "policy"
+
+[[test]]
+name = "stats"
+
+[[test]]
+name = "serverhost"
+
+[dependencies]
+blindfold-proto = { path = "../blindfold-proto" }
+blindfold-core = { path = "../blindfold-core" }
+blindfold-l3 = { path = "../blindfold-l3" }
+# No gzip: the client never asks for compressed bodies, and the size limits apply to the wire bytes.
+ureq = { version = "2", default-features = false, features = ["tls"] }
+serde_json = "1"
+sha2 = "0.10"
+hex = "0.4"
+url = "2"
+# stats.rs: the random key of the unique-name sketch, and its registers in the runtime sketch file.
+getrandom = "0.2"
+base64 = "0.22"
+# The records of an answer (`Answer::records`); the same version as blindfold-l3.
+hickory-proto = { version = "0.26", default-features = false, features = ["std"] }
+
+[target.'cfg(unix)'.dependencies]
+# src/platform/unix.rs: statfs, is the runtime directory on tmpfs?
+libc = "0.2"
+
+[dev-dependencies]
+tiny_http = "0.12"
+# tests/serverhost.rs: a local TLS server with a certificate from a test root
+# of its own (the same rustls as ureq's, with ring as its provider).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = "0.14"
+base64 = "0.22"
+# tests/policy.rs: the signed in-process test zones, and a local copy built in-process.
+blindfold-l3 = { path = "../blindfold-l3", features = ["testzone"] }
+blindfold-builder = { path = "../blindfold-builder" }

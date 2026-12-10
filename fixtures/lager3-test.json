@@ -1,0 +1,10 @@
+{"format": 1,
+ "deny_operators": ["Denied Org"],
+ "servers": [
+  {"name": "adguard-dnscrypt", "role": "resolver", "operator": "AdGuard", "stamp": "sdns://AQMAAAAAAAAAETk0LjE0MC4xNC4xNDo1NDQzINErR_JS3PLCu_iZEIbq95zkSV2LFsigxDIuUso_OQhzIjIuZG5zY3J5cHQuZGVmYXVsdC5uczEuYWRndWFyZC5jb20"},
+  {"name": "adguard-dnscrypt-unfiltered", "role": "resolver", "operator": "AdGuard", "stamp": "sdns://AQcAAAAAAAAAEjk0LjE0MC4xNC4xNDA6NTQ0MyC16ETWuDo-PhJo62gfvqcN48X6aNvWiBQdvy7AZrLa-iUyLmRuc2NyeXB0LnVuZmlsdGVyZWQubnMxLmFkZ3VhcmQuY29t"},
+  {"name": "relay-v4", "role": "relay", "operator": "Relay Operator A", "stamp": "sdns://gRE3NS4xMTkuMTQ0LjA6ODQ0Mw"},
+  {"name": "relay-v6", "role": "relay", "operator": "Relay Operator B", "stamp": "sdns://gR1bMmEwMjpjMjA3OjMwMTg6OTEwMTo6MV06ODQ0Mw"},
+  {"name": "dnscry.pt-adl01", "role": "resolver", "operator": "dnscry.pt", "stamp": "sdns://BQcAAAAAAAAAD2FkbDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5"},
+  {"name": "odoh-numa", "role": "relay", "operator": "Numa", "stamp": "sdns://hQcAAAAAAAAAAAASb2RvaC1yZWxheS5udW1hLnJzBi9yZWxheQ"}
+ ]}

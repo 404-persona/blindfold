@@ -1,0 +1,809 @@
+/* Blindfold test pages. Only system fonts and no resources from elsewhere. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f1;
+  --yta: #ffffff;
+  --text: #1b1d22;
+  --dampad: #4a4f59;
+  --kant: #c4c8d0;
+  --falt-kant: #7d838e;
+  --accent: #1c4d8c;
+  --accent-text: #ffffff;
+  --lank: #1c4d8c;
+  --kod-bg: #eceef2;
+  --kod-text: #1b1d22;
+  --lager-bg: #e1eaf7;
+  --lager-text: #163e72;
+  --fel-bg: #fbe9e8;
+  --fel-text: #7d1a16;
+  --fel-kant: #e3a7a3;
+  --fokus: #c25e00;
+  --egen-bg: #fff1c2;
+  --egen-kant: #8a6400;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161a;
+    --yta: #1d2026;
+    --text: #e9eaed;
+    --dampad: #b4b9c3;
+    --kant: #3a3f49;
+    --falt-kant: #7b828f;
+    --accent: #8fb9ff;
+    --accent-text: #0e1a2e;
+    --lank: #9cc2ff;
+    --kod-bg: #2a2e36;
+    --kod-text: #eef0f4;
+    --lager-bg: #22324d;
+    --lager-text: #d3e3ff;
+    --fel-bg: #3a1f1f;
+    --fel-text: #ffc9c4;
+    --fel-kant: #7a3a36;
+    --fokus: #ffb066;
+    --egen-bg: #3a3014;
+    --egen-kant: #e0b84a;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #14161a;
+  --yta: #1d2026;
+  --text: #e9eaed;
+  --dampad: #b4b9c3;
+  --kant: #3a3f49;
+  --falt-kant: #7b828f;
+  --accent: #8fb9ff;
+  --accent-text: #0e1a2e;
+  --lank: #9cc2ff;
+  --kod-bg: #2a2e36;
+  --kod-text: #eef0f4;
+  --lager-bg: #22324d;
+  --lager-text: #d3e3ff;
+  --fel-bg: #3a1f1f;
+  --fel-text: #ffc9c4;
+  --fel-kant: #7a3a36;
+  --fokus: #ffb066;
+  --egen-bg: #3a3014;
+  --egen-kant: #e0b84a;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+a {
+  color: var(--lank);
+  text-underline-offset: 0.15em;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+code,
+.hex {
+  font-family: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace;
+  font-size: 0.9375rem;
+}
+
+.hex {
+  font-size: 0.875rem;
+}
+
+.topp,
+main,
+.fot {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.topp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.25rem;
+  padding-top: 1rem;
+  padding-bottom: 0.5rem;
+}
+
+.marke {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+.topp nav {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 0.25rem 1rem;
+  font-size: 0.9375rem;
+}
+
+.topp nav a[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sprak {
+  font-size: 0.9375rem;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 1.15rem + 1.6vw, 2.1rem);
+  line-height: 1.2;
+  text-wrap: balance;
+  margin: 1rem 0 0.6rem;
+}
+
+h2 {
+  font-size: 1.35rem;
+  line-height: 1.3;
+  margin: 2rem 0 0.5rem;
+}
+
+h3 {
+  font-size: 1.0625rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.ingress {
+  color: var(--dampad);
+  margin: 0 0 1rem;
+}
+
+.uppslag {
+  background: var(--yta);
+  border: 1px solid var(--kant);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem 1rem;
+}
+
+.uppslag h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.dold {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.uppslag label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.rad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rad input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font: inherit;
+  padding: 0.6rem 0.75rem;
+  color: var(--text);
+  background: var(--yta);
+  border: 1px solid var(--falt-kant);
+  border-radius: 6px;
+}
+
+.rad input::placeholder {
+  color: var(--dampad);
+  opacity: 1;
+}
+
+.rad button,
+.knapp {
+  flex: 0 0 auto;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.6rem 1.25rem;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.rad button:disabled,
+.knapp:disabled {
+  cursor: progress;
+}
+
+.hjalp {
+  color: var(--dampad);
+  font-size: 0.9375rem;
+  margin: 0.5rem 0 0;
+}
+
+.exempelrad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  font-size: 0.9375rem;
+}
+
+.exempelrad span {
+  color: var(--dampad);
+}
+
+.exempel {
+  font: inherit;
+  padding: 0.15rem 0.7rem;
+  color: var(--lank);
+  background: var(--lager-bg);
+  border: 1px solid var(--falt-kant);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.exempel:disabled {
+  color: var(--dampad);
+  cursor: default;
+}
+
+.exempel:focus-visible {
+  outline: 3px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.tre-lager h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.25rem;
+}
+
+.tre-lager ul {
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.tre-lager li {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  background: var(--yta);
+  border-radius: 0 6px 6px 0;
+}
+
+.tre-lager strong {
+  display: block;
+}
+
+.tre-lager p {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+@media (min-width: 40rem) {
+  .tre-lager ul {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.status {
+  min-height: 1.55em;
+  margin: 0.5rem 0;
+  color: var(--dampad);
+}
+
+.ruta {
+  background: var(--yta);
+  border: 1px solid var(--kant);
+  border-radius: 8px;
+  padding: 1rem 1.1rem;
+  margin: 0 0 1.5rem;
+}
+
+.lager {
+  display: inline-block;
+  margin: 0 0 0.5rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--lager-bg);
+  color: var(--lager-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.svar {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.adresser {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.adresser code {
+  overflow-wrap: anywhere;
+}
+
+.forklaring {
+  display: block;
+  color: var(--dampad);
+  font-size: 0.9375rem;
+}
+
+.fakta {
+  margin: 0 0 1rem;
+}
+
+.fakta > div {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--kant);
+}
+
+.fakta dt {
+  font-weight: 600;
+}
+
+.fakta dd {
+  margin: 0.15rem 0 0;
+}
+
+.hex {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: var(--kod-bg);
+  color: var(--kod-text);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.fel {
+  background: var(--fel-bg);
+  border-color: var(--fel-kant);
+  color: var(--fel-text);
+}
+
+.fot {
+  width: min(42rem, 100% - 32px);
+  margin-top: 2rem;
+  padding: 1rem 0 2rem;
+  color: var(--dampad);
+  font-size: 0.9375rem;
+  border-top: 1px solid var(--kant);
+}
+
+/* om.html */
+
+.sida h2 {
+  margin-top: 2.25rem;
+}
+
+figure {
+  margin: 1.5rem 0;
+}
+
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--kant);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+figure a {
+  display: block;
+}
+
+figcaption {
+  color: var(--dampad);
+  font-size: 0.9375rem;
+  margin-top: 0.5rem;
+}
+
+.lagerlista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lagerlista li {
+  margin: 0 0 1rem;
+}
+
+.lagerlista strong {
+  display: block;
+}
+
+#ogiltigt {
+  margin: 0;
+}
+
+@media (max-width: 400px) {
+  .ruta {
+    padding: 0.9rem 0.85rem;
+  }
+}
+
+/* vad-servern-ser.html */
+
+.fel p {
+  margin: 0 0 0.75rem;
+}
+
+.fel p:last-child {
+  margin-bottom: 0;
+}
+
+.egen-not {
+  margin: 0 0 0.75rem;
+}
+
+.lista {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lista th,
+.lista td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--kant);
+}
+
+.lista th {
+  color: var(--dampad);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.lista th:first-child,
+.lista td:first-child {
+  padding-left: 0.6rem;
+}
+
+.lista td:nth-child(1),
+.lista td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.lista tr.egen td {
+  background: var(--egen-bg);
+}
+
+.lista tr.egen td:first-child {
+  box-shadow: inset 4px 0 0 var(--egen-kant);
+}
+
+.markering {
+  display: inline-block;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--lager-bg);
+  color: var(--lager-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+  .lista th,
+  .lista td {
+    padding: 0.4rem 0.3rem;
+  }
+}
+
+/* The calm notice when the lookup is not running yet (index.html,
+   vad-servern-ser.html). */
+
+.lugn {
+  border-left: 4px solid var(--accent);
+}
+
+.lugn p {
+  margin: 0 0 0.75rem;
+}
+
+.lugn p:last-child {
+  margin-bottom: 0;
+}
+
+.uppslag[data-server="av"] input:disabled,
+.uppslag[data-server="av"] input:disabled {
+  background: var(--bg);
+}
+
+.uppslag[data-server="av"] button:disabled {
+  cursor: not-allowed;
+}
+
+.uppslag[data-server="av"] button:disabled {
+  color: var(--text);
+  background: var(--kant);
+  border-color: var(--kant);
+}
+
+/* sa-fungerar.html and teknik.html */
+
+figure.bild {
+  max-width: 35rem;
+}
+
+.formel {
+  margin: 0.75rem 0 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  background: var(--kod-bg);
+  color: var(--kod-text);
+  font-family: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace;
+  font-size: 0.9375rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.matt,
+.hot {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.matt th,
+.matt td,
+.hot th,
+.hot td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--kant);
+  overflow-wrap: anywhere;
+}
+
+.matt thead th,
+.hot thead th {
+  color: var(--dampad);
+  font-weight: 600;
+}
+
+.matt td:last-child {
+  white-space: nowrap;
+}
+
+.hot tbody th {
+  font-weight: 600;
+}
+
+.hot ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.forbehall li {
+  margin: 0 0 0.6rem;
+}
+
+/* On a narrow screen each row of the table of who sees what becomes a
+   block, with the column's name before each cell. */
+@media (max-width: 560px) {
+  .hot thead {
+    display: none;
+  }
+
+  .hot,
+  .hot tbody,
+  .hot tr,
+  .hot th,
+  .hot td {
+    display: block;
+    width: 100%;
+  }
+
+  .hot tr {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--kant);
+  }
+
+  .hot th,
+  .hot td {
+    border-bottom: 0;
+    padding: 0.2rem 0;
+  }
+
+  .hot td::before {
+    content: attr(data-rubrik);
+    display: block;
+    color: var(--dampad);
+    font-weight: 600;
+  }
+
+  .matt td:last-child {
+    white-space: normal;
+  }
+}
+
+/* Start page: a little wider, so that what Blindfold is, the test and the
+   three layers fit on the first screen of an ordinary laptop. */
+
+.start .topp,
+.start main {
+  max-width: 56rem;
+}
+
+.start .fot {
+  width: min(54rem, 100% - 32px);
+  max-width: none;
+}
+
+.status:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+.start .tre-lager {
+  margin-top: 0.75rem;
+}
+
+.start .rad input {
+  flex-basis: 9rem;
+}
+
+@media (max-width: 40rem) {
+  .start .uppslag {
+    padding: 0.75rem 0.85rem 0.85rem;
+  }
+
+  .start .ingress,
+  .start .tre-lager li {
+    font-size: 1rem;
+  }
+
+  .start .tre-lager li {
+    padding: 0.35rem 0.65rem;
+  }
+}
+
+.start .topp {
+  padding-top: 0.75rem;
+}
+
+.start h1 {
+  margin-top: 0.75rem;
+}
+
+.start h1 {
+  margin-bottom: 0.45rem;
+}
+
+.start .tre-lager ul {
+  margin-bottom: 0.4rem;
+}
+
+.start .uppslag {
+  padding-bottom: 0.85rem;
+}
+
+/* installera.html */
+
+.installera h2 {
+  scroll-margin-top: 1rem;
+}
+
+.hopp a {
+  margin-right: 0.75rem;
+  font-weight: 600;
+}
+
+.kommando {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.kommando pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  background: var(--kod-bg);
+  color: var(--kod-text);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.kommando code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kommando .kopiera {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 0.9375rem;
+  padding: 0.45rem 0.8rem;
+  color: var(--lank);
+  background: var(--yta);
+  border: 1px solid var(--falt-kant);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.kommando .kopiera:focus-visible {
+  outline: 3px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.installera-rad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+}
+
+a.knapp {
+  display: inline-block;
+  padding: 0.35rem 1rem;
+  text-decoration: none;
+}
+
+.installera-rad a.knapp {
+  padding: 0.2rem 0.9rem;
+}
+
+/* The install page is in the menu on every page, so it is on the first screen
+   everywhere; it stands out a little from the other links. */
+.topp nav a.nav-installera {
+  font-weight: 700;
+}
+
+.start .tre-lager ul {
+  margin-bottom: 0.2rem;
+}

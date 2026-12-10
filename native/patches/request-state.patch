@@ -1,0 +1,183 @@
+diff --git a/hintless_simplepir/client.h b/hintless_simplepir/client.h
+--- a/hintless_simplepir/client.h
++++ b/hintless_simplepir/client.h
+@@ -60,6 +60,16 @@
+                                           int64_t row_begin,
+                                           int64_t row_count);
+ 
++  // The per-request state of the last `GenerateRequest` (row and column index
++  // and the LinPir secret key seed) as bytes, and its restoration before
++  // `RecoverRows`, so that several requests can be pending on one client
++  // (Blindfold). The state is secret: it decrypts the response.
++  std::string ExportRequestState() const;
++  absl::Status ImportRequestState(absl::string_view state);
++  // Wipes the stored LinPir secret key seed and the LinPir secret keys
++  // (after the response is decoded, or after the state was exported).
++  void ClearRequestState();
++
+  private:
+   using RlweInteger = Parameters::RlweInteger;
+   using RlweModularInt = rlwe::MontgomeryInt<RlweInteger>;
+diff --git a/hintless_simplepir/client.cc b/hintless_simplepir/client.cc
+--- a/hintless_simplepir/client.cc
++++ b/hintless_simplepir/client.cc
+@@ -284,6 +284,73 @@
+   return rows;
+ }
+ 
++namespace {
++
++// Layout of an exported request state: row index and column index as 8-byte
++// little-endian integers, then the LinPir secret key seed.
++constexpr size_t kStateIndexBytes = 16;
++
++void PutLe64(uint64_t v, std::string& out) {
++  for (int i = 0; i < 8; ++i) out.push_back(static_cast<char>(v >> (8 * i)));
++}
++
++// Overwrites a secret in place; the volatile writes are not optimized away.
++void WipeString(std::string& s) {
++  volatile char* p = s.data();
++  for (size_t i = 0; i < s.size(); ++i) p[i] = 0;
++}
++
++uint64_t GetLe64(absl::string_view in) {
++  uint64_t v = 0;
++  for (int i = 0; i < 8; ++i) {
++    v |= static_cast<uint64_t>(static_cast<unsigned char>(in[i])) << (8 * i);
++  }
++  return v;
++}
++
++}  // namespace
++
++std::string Client::ExportRequestState() const {
++  std::string out;
++  out.reserve(kStateIndexBytes + state_.prng_seed_linpir_sk.size());
++  PutLe64(static_cast<uint64_t>(state_.row_idx), out);
++  PutLe64(static_cast<uint64_t>(state_.col_idx), out);
++  out += state_.prng_seed_linpir_sk;
++  return out;
++}
++
++absl::Status Client::ImportRequestState(absl::string_view state) {
++  size_t seed_len = params_.prng_type == rlwe::PRNG_TYPE_HKDF
++                        ? rlwe::SingleThreadHkdfPrng::SeedLength()
++                        : rlwe::SingleThreadChaChaPrng::SeedLength();
++  if (state.size() != kStateIndexBytes + seed_len) {
++    return absl::InvalidArgumentError("Request state has the wrong length.");
++  }
++  uint64_t row = GetLe64(state.substr(0, 8));
++  uint64_t col = GetLe64(state.substr(8, 8));
++  if (row >= static_cast<uint64_t>(params_.db_rows) ||
++      col >= static_cast<uint64_t>(params_.db_cols)) {
++    return absl::InvalidArgumentError("Request state is out of range.");
++  }
++  absl::string_view seed = state.substr(kStateIndexBytes);
++  for (auto const& linpir_client : linpir_clients_) {
++    RLWE_RETURN_IF_ERROR(linpir_client->RestoreSecretKey(seed));
++  }
++  WipeString(state_.prng_seed_linpir_sk);
++  state_ = ClientState{.row_idx = static_cast<int64_t>(row),
++                       .col_idx = static_cast<int64_t>(col),
++                       .prng_seed_linpir_sk = std::string(seed)};
++  return absl::OkStatus();
++}
++
++void Client::ClearRequestState() {
++  WipeString(state_.prng_seed_linpir_sk);
++  state_ = ClientState{.row_idx = 0, .col_idx = 0, .prng_seed_linpir_sk = {}};
++  for (auto const& linpir_client : linpir_clients_) {
++    linpir_client->ClearSecretKey();
++  }
++}
++
+ absl::StatusOr<std::vector<lwe::Vector>> Client::RecoverLweDecryptionParts(
+     const HintlessPirResponse& response) const {
+   using BigInteger = rlwe::uint256;
+diff --git a/linpir/client.h b/linpir/client.h
+--- a/linpir/client.h
++++ b/linpir/client.h
+@@ -109,6 +109,14 @@
+   absl::StatusOr<std::vector<std::vector<RlweInteger>>> Recover(
+       const LinPirResponse& response);
+ 
++  // Re-samples the RLWE secret key from the seed given to `EncryptQuery`, so
++  // that the response to that query can be recovered after other queries were
++  // made in between (Blindfold).
++  absl::Status RestoreSecretKey(absl::string_view prng_seed_sk);
++
++  // Overwrites and drops the cached RLWE secret key, if any (Blindfold).
++  void ClearSecretKey();
++
+   absl::string_view PrngSeedForCiphertextRandomPads() const {
+     return prng_seed_ct_pad_;
+   }
+diff --git a/linpir/client.cc b/linpir/client.cc
+--- a/linpir/client.cc
++++ b/linpir/client.cc
+@@ -16,6 +16,7 @@
+ #include "linpir/client.h"
+ 
+ #include <cmath>
++#include <type_traits>
+ #include <memory>
+ #include <string>
+ #include <utility>
+@@ -135,6 +136,7 @@
+                             prng_enc.get(), prng_pad.get()));
+ 
+   // Store the secret key
++  ClearSecretKey();
+   secret_key_ = std::make_unique<RnsSecretKey>(std::move(secret_key));
+ 
+   return ct_query;
+@@ -249,11 +251,47 @@
+   }
+ 
+   // Clear the cached RLWE secret key.
+-  secret_key_ = nullptr;
++  ClearSecretKey();
+ 
+   return results;
+ }
+ 
++template <typename RlweInteger>
++absl::Status Client<RlweInteger>::RestoreSecretKey(
++    absl::string_view prng_seed_sk) {
++  // Same PRNG and sampling as in `EncryptQuery`, where the key is the first
++  // value drawn from a PRNG seeded with `prng_seed_sk`.
++  std::unique_ptr<rlwe::SecurePrng> prng_sk;
++  if (params_.prng_type == rlwe::PRNG_TYPE_HKDF) {
++    RLWE_ASSIGN_OR_RETURN(prng_sk,
++                          rlwe::SingleThreadHkdfPrng::Create(prng_seed_sk));
++  } else {
++    RLWE_ASSIGN_OR_RETURN(prng_sk,
++                          rlwe::SingleThreadChaChaPrng::Create(prng_seed_sk));
++  }
++  RLWE_ASSIGN_OR_RETURN(
++      RnsSecretKey secret_key,
++      RnsSecretKey::Sample(params_.log_n, params_.error_variance, rns_moduli_,
++                           prng_sk.get()));
++  ClearSecretKey();
++  secret_key_ = std::make_unique<RnsSecretKey>(std::move(secret_key));
++  return absl::OkStatus();
++}
++
++template <typename RlweInteger>
++void Client<RlweInteger>::ClearSecretKey() {
++  if (secret_key_ == nullptr) return;
++  static_assert(std::is_trivially_copyable_v<ModularInt>);
++  // The key object is not const, only its accessor is: overwrite every
++  // coefficient's bytes in place (volatile, so the writes stay).
++  for (auto const& coeffs : secret_key_->Key().Coeffs()) {
++    auto* p = reinterpret_cast<volatile unsigned char*>(
++        const_cast<ModularInt*>(coeffs.data()));
++    for (size_t i = 0; i < coeffs.size() * sizeof(ModularInt); ++i) p[i] = 0;
++  }
++  secret_key_ = nullptr;
++}
++
+ template class Client<Uint32>;
+ template class Client<Uint64>;
+ 

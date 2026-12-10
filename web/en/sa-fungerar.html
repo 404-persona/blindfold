@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: how it works</title>
+<link rel="icon" href="../ikon.png" type="image/png">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" hreflang="sv" href="../sa-fungerar.html">
+<link rel="alternate" hreflang="en" href="sa-fungerar.html">
+</head>
+<body>
+<header class="topp">
+  <a class="marke" href="index.html">Blindfold</a>
+  <a class="sprak" href="../sa-fungerar.html" hreflang="sv" lang="sv">Svenska</a>
+  <nav aria-label="Pages">
+    <a href="index.html">Try it</a>
+    <a href="installera.html" class="nav-installera">Install</a>
+    <a href="sa-fungerar.html" aria-current="page">How it works</a>
+    <a href="teknik.html">Technical deep dive</a>
+    <a href="om.html">What the page promises</a>
+    <a href="vad-servern-ser.html">What the server sees</a>
+  </nav>
+</header>
+
+<main class="sida">
+  <h1>How Blindfold works</h1>
+  <p class="ingress">Blindfold is a way to find out where a site is on the internet without whoever answers learning which site you asked about. This page explains it in everyday words. If you want the details, they are in the <a href="teknik.html">technical deep dive</a>.</p>
+
+  <h2 id="uppslag">Every visit starts with a question</h2>
+  <p>When you type example.se in the browser, the computer does not know where the site is. First it has to ask for the site's address, a bit like looking up a name in a phone book to get the number. The question is called a name lookup, and it is asked before the page even starts to load.</p>
+  <p>Whoever answers the question learns which name you asked for, when you asked and which IP address the question came from. Usually that is your internet provider or a company that offers name lookups, and they can keep it. The list of everything you look up says a lot about you: which news you read, which bank you use and which health pages you visit.</p>
+  <figure class="bild">
+    <a href="../bilder/uppslag-en.svg"><img src="../bilder/uppslag-en.svg" width="560" height="520" alt="Your computer asks a name server where example.se is and gets the answer 192.0.2.10. The name server sees the name you asked for, your IP address and the time, and it can keep all of it. So whoever answers can see which sites you visit, and when."></a>
+    <figcaption>An ordinary name lookup.</figcaption>
+  </figure>
+
+  <h2 id="lager">Three layers</h2>
+  <p>Blindfold finds the answer in up to three steps. The computer tries them in turn and uses the first one that has the answer.</p>
+  <ul class="lagerlista">
+    <li><strong>Layer 1: a local copy</strong>
+    The most common names are already stored on the computer. If the name is there, the computer answers at once, and no question leaves the computer. The list is meant to be the same for all users, so that the download reveals nothing. Whether everyone really gets the same list is checked with the checksums in the git repository <code>github.com/404-persona/blindfold-vittne</code>, a place the Blindfold server does not control. By default the installed client only uses a list whose checksum is listed there.</li>
+    <li><strong>Layer 2: a blind query</strong>
+    If the name is not in the copy, the computer asks the Blindfold server. The query is encrypted, and the server works out the answer without being able to see which name the query was about. You can try exactly this query on the test page.</li>
+    <li><strong>Layer 3: a fallback outside Blindfold</strong>
+    If Blindfold does not have the name either, the computer asks an ordinary name server through a relay. The relay sees who is asking but not what, and the name server sees what is asked but not by whom. That protection holds only as long as the two do not work together, and it is not Blindfold's own. Layer 3 is on by default in the installed client, but the test page does not use it.</li>
+  </ul>
+  <figure class="bild">
+    <a href="../bilder/tre-lager-en.svg"><img src="../bilder/tre-lager-en.svg" width="560" height="560" alt="Three layers one after the other. Layer 1, own copy: the most common names are already on your computer and nothing is sent. If the name is not found there, it goes on to layer 2, blind query: the computer asks the Blindfold server in encrypted form and the server cannot see the name. If it is not found there either, it goes on to layer 3, fallback: two outside parties share the question, it is on in the installed client but not on the test page, and it is not protected by Blindfold."></a>
+    <figcaption>The computer tries the layers in turn.</figcaption>
+  </figure>
+
+  <h2 id="blind">The blind query</h2>
+  <p>Imagine a library where the librarian, every time, takes out and goes through every single book, whichever book you asked for. Then nobody can tell which book you wanted. What you get back is a sealed parcel that only you can open.</p>
+  <p>The Blindfold server does the same with its database. Your computer locks the query with a key that only the computer has. The server works through every row of the database with the locked query and sends back a locked answer, which only your computer can unlock. Every query is the same size, whatever name it is about, so the size gives nothing away either.</p>
+  <p>The comparison has a limit: the library still sees that you came and when. So does the Blindfold server.</p>
+  <figure class="bild">
+    <a href="../bilder/blind-fraga-en.svg"><img src="../bilder/blind-fraga-en.svg" width="560" height="720" alt="Your computer locks the question with a key only it has and sends a locked question that is always the same size. The Blindfold server works on every square of the whole database every time, so it cannot tell which square you wanted. The server sends back a locked answer. Only your computer can unlock it: example.se = 192.0.2.10."></a>
+    <figcaption>The server does the same work on the whole database, whatever name you ask for.</figcaption>
+  </figure>
+
+  <h2 id="servern">What the Blindfold server sees</h2>
+  <p>The server sees that a query came, when it came and how big it was. It also sees your IP address while the query is in progress, as every server on the internet does, but it does not keep the address. It never sees which name you looked up or which answer you got.</p>
+  <p>You can see for yourself what the server keeps on the page <a href="vad-servern-ser.html">What the server sees</a>. It shows only the minute, the size and a short checksum for each query.</p>
+  <figure class="bild">
+    <a href="../bilder/servern-ser-en.svg"><img src="../bilder/servern-ser-en.svg" width="560" height="460" alt="What the Blindfold server sees: that a query came, when it came, how big it was, which is always the same, and your IP address during the query, which is not stored. What the server does not see: which name you looked up and which answer you got."></a>
+    <figcaption>The server keeps only the minute, the size and the checksum.</figcaption>
+  </figure>
+
+  <h2 id="efterat">What can still be seen</h2>
+  <p>Blindfold protects the lookup itself. Once the computer has the address, it connects to the site, and that connection goes over the internet as usual. Your internet provider and others along the way see which address you connect to, and usually the site's name too. The name is hidden only when the site supports a newer protection called Encrypted Client Hello (ECH).</p>
+  <p>Timing can also give something away. The Blindfold server sees when a query arrives, and the computer asks exactly when a name is needed, for example when a page loads. That shows that something was looked up, but not what.</p>
+  <p>The test page and the Blindfold server run on a rented server at No Ack Hosting in Stockholm. No other company stands in front of the server, and the web server that takes the connection keeps no log of visits.</p>
+  <figure class="bild">
+    <a href="../bilder/efterat-en.svg"><img src="../bilder/efterat-en.svg" width="560" height="560" alt="Your computer has the address 192.0.2.10, and nobody saw the name. Then it connects to 192.0.2.10, the site example.se. The network sees the address and often the site's name, unless the site supports ECH. Blindfold hides the lookup, not the visit."></a>
+    <figcaption>The connection to the site after the lookup is visible on the network.</figcaption>
+  </figure>
+
+  <h2 id="prova">How to try it</h2>
+  <p>On the <a href="index.html">start page</a> you can make a blind query right in the browser. Type a domain name and press Look up. The browser encrypts the query before it is sent and then shows how big the query was and a short checksum. The same checksum should show in the list <a href="vad-servern-ser.html">What the server sees</a>.</p>
+  <p>The test page uses only layer 2. A name that is not in the test database gets the answer that it is not there, even if it exists on the internet. The first lookup takes a few seconds, because the browser first prepares the encryption.</p>
+  <p>The test page shows how the technology works but is not full protection, because the code that encrypts the query comes from the same server that receives the query. Full protection comes only with the installed client, which runs on your own computer. It exists for Linux and Windows and has not been published. Read more about <a href="om.html">what the page promises and does not promise</a>.</p>
+</main>
+
+<footer class="fot">
+  <p>The page shows how the technology works. The full protection comes with the installed client. Read more about <a href="om.html">what the page promises and does not promise</a>.</p>
+</footer>
+</body>
+</html>

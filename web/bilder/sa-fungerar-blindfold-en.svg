@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1310" viewBox="0 0 1600 1310" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Liberation Sans', sans-serif" role="img">
+  <title>How Blindfold works</title>
+  <rect x="0" y="0" width="1600" height="1310" fill="#ffffff"/>
+  <text x="80" y="92" font-size="52" font-weight="700" fill="#14202b">How Blindfold works</text>
+  <text x="80" y="140" font-size="26" fill="#3a4a58">DNS where not even the provider can see which names you look up</text>
+  <rect x="80" y="190" width="520" height="600" rx="22" fill="#eef4fb" stroke="#1f5fa8" stroke-width="3"/>
+  <rect x="80" y="190" width="520" height="64" rx="22" fill="#1f5fa8"/>
+  <rect x="80" y="222" width="520" height="32" fill="#1f5fa8"/>
+  <text x="112" y="234" font-size="30" font-weight="700" fill="#ffffff">Your computer</text>
+  <circle cx="132" cy="312" r="24" fill="#1f5fa8"/>
+  <text x="132" y="320" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+  <text x="172" y="306" font-size="25" font-weight="700" fill="#14202b">You look up example.se</text>
+  <text x="172" y="338" font-size="21" fill="#3a4a58">The name never leaves it in plain text.</text>
+  <rect x="112" y="372" width="456" height="112" rx="14" fill="#ffffff" stroke="#9db4cc" stroke-width="2"/>
+  <text x="132" y="408" font-size="23" font-weight="700" fill="#14202b">Layer 1: local copy</text>
+  <text x="132" y="440" font-size="20" fill="#3a4a58">The most common names are already there.</text>
+  <text x="132" y="468" font-size="20" fill="#3a4a58">Then it answers at once, asking no one.</text>
+  <circle cx="132" cy="536" r="24" fill="#1f5fa8"/>
+  <text x="132" y="544" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+  <text x="172" y="530" font-size="25" font-weight="700" fill="#14202b">Layer 2: encrypted query</text>
+  <text x="172" y="562" font-size="21" fill="#3a4a58">The computer finds the name's column</text>
+  <text x="172" y="590" font-size="21" fill="#3a4a58">and encrypts a query for it.</text>
+  <text x="172" y="618" font-size="21" fill="#3a4a58">Every query is exactly the same size.</text>
+  <circle cx="132" cy="690" r="24" fill="#1d7a46"/>
+  <text x="132" y="698" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+  <text x="172" y="684" font-size="25" font-weight="700" fill="#14202b">Unlocking the answer</text>
+  <text x="172" y="716" font-size="21" fill="#3a4a58">Only your computer has the key.</text>
+  <text x="172" y="748" font-size="22" font-weight="700" fill="#1d7a46">example.se = 192.0.2.10</text>
+  <line x1="610" y1="430" x2="990" y2="430" stroke="#14202b" stroke-width="4"/>
+  <polygon points="990.0,430.0 978.0,437.2 978.0,422.8" fill="#14202b"/>
+  <rect x="670" y="378" width="260" height="38" rx="8" fill="#14202b"/>
+  <text x="800" y="404" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">encrypted query</text>
+  <text x="800" y="466" font-size="19" fill="#3a4a58" text-anchor="middle">533 kB, the same for every name</text>
+  <line x1="990" y1="640" x2="610" y2="640" stroke="#14202b" stroke-width="4"/>
+  <polygon points="610.0,640.0 622.0,632.8 622.0,647.2" fill="#14202b"/>
+  <rect x="670" y="588" width="260" height="38" rx="8" fill="#14202b"/>
+  <text x="800" y="614" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">encrypted answer</text>
+  <text x="800" y="676" font-size="19" fill="#3a4a58" text-anchor="middle">377 kB, only you can read it</text>
+  <rect x="1000" y="190" width="520" height="600" rx="22" fill="#f3f4f6" stroke="#3a4a58" stroke-width="3"/>
+  <rect x="1000" y="190" width="520" height="64" rx="22" fill="#3a4a58"/>
+  <rect x="1000" y="222" width="520" height="32" fill="#3a4a58"/>
+  <text x="1032" y="234" font-size="30" font-weight="700" fill="#ffffff">The Blindfold server</text>
+  <text x="1032" y="306" font-size="25" font-weight="700" fill="#14202b">Works on the whole database</text>
+  <text x="1032" y="338" font-size="21" fill="#3a4a58">Every query touches every row, so the server</text>
+  <text x="1032" y="366" font-size="21" fill="#3a4a58">cannot see which column you wanted.</text>
+  <rect x="1052" y="396" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1104" y="396" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1156" y="396" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1208" y="396" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1260" y="396" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1312" y="396" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1364" y="396" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1416" y="396" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1052" y="434" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1104" y="434" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1156" y="434" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1208" y="434" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1260" y="434" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1312" y="434" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1364" y="434" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1416" y="434" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1052" y="472" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1104" y="472" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1156" y="472" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1208" y="472" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1260" y="472" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1312" y="472" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1364" y="472" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <rect x="1416" y="472" width="44" height="30" rx="3" fill="#c9d1da"/>
+  <text x="1260" y="544" font-size="19" fill="#3a4a58" text-anchor="middle">The shape holds about 1 million names.</text>
+  <text x="1260" y="570" font-size="19" fill="#3a4a58" text-anchor="middle">Every square is computed each time.</text>
+  <rect x="1032" y="600" width="456" height="160" rx="14" fill="#ffffff" stroke="#9aa5b1" stroke-width="2"/>
+  <text x="1050" y="636" font-size="23" font-weight="700" fill="#14202b">What the server sees</text>
+  <text x="1050" y="668" font-size="20" fill="#3a4a58">That a query came, when, from where</text>
+  <text x="1050" y="698" font-size="20" fill="#3a4a58">and how big. Not kept: IP, exact time.</text>
+  <text x="1050" y="734" font-size="21" font-weight="700" fill="#9b2c2c">The server never sees the name.</text>
+  <rect x="80" y="830" width="1440" height="300" rx="22" fill="#fdf6ec" stroke="#8a4b0f" stroke-width="3"/>
+  <rect x="80" y="830" width="1440" height="64" rx="22" fill="#8a4b0f"/>
+  <rect x="80" y="862" width="1440" height="32" fill="#8a4b0f"/>
+  <text x="112" y="874" font-size="30" font-weight="700" fill="#ffffff">Layer 3: fallback outside Blindfold</text>
+  <rect x="1150" y="843" width="340" height="38" rx="19" fill="#ffffff"/>
+  <text x="1320" y="869" font-size="21" font-weight="700" fill="#9b2c2c" text-anchor="middle">not protected by Blindfold</text>
+  <rect x="112" y="920" width="330" height="110" rx="14" fill="#ffffff" stroke="#c08a4a" stroke-width="2"/>
+  <text x="132" y="956" font-size="23" font-weight="700" fill="#14202b">Your computer</text>
+  <text x="132" y="986" font-size="20" fill="#3a4a58">Mostly names that are</text>
+  <text x="132" y="1012" font-size="20" fill="#3a4a58">not in layer 1 or 2.</text>
+  <rect x="635" y="920" width="330" height="110" rx="14" fill="#ffffff" stroke="#c08a4a" stroke-width="2"/>
+  <text x="655" y="956" font-size="23" font-weight="700" fill="#14202b">Relay</text>
+  <text x="655" y="986" font-size="20" fill="#3a4a58">Sees your IP address,</text>
+  <text x="655" y="1012" font-size="20" fill="#3a4a58">but not the name.</text>
+  <rect x="1158" y="920" width="330" height="110" rx="14" fill="#ffffff" stroke="#c08a4a" stroke-width="2"/>
+  <text x="1178" y="956" font-size="23" font-weight="700" fill="#14202b">Resolver</text>
+  <text x="1178" y="986" font-size="20" fill="#3a4a58">Sees the name, but not</text>
+  <text x="1178" y="1012" font-size="20" fill="#3a4a58">your IP address.</text>
+  <line x1="446" y1="980" x2="629" y2="980" stroke="#14202b" stroke-width="4"/>
+  <polygon points="629.0,980.0 617.0,987.2 617.0,972.8" fill="#14202b"/>
+  <text x="538" y="964" font-size="18" fill="#3a4a58" text-anchor="middle">encrypted query</text>
+  <line x1="969" y1="980" x2="1152" y2="980" stroke="#14202b" stroke-width="4"/>
+  <polygon points="1152.0,980.0 1140.0,987.2 1140.0,972.8" fill="#14202b"/>
+  <text x="1061" y="964" font-size="18" fill="#3a4a58" text-anchor="middle">passed on</text>
+  <text x="112" y="1068" font-size="20" fill="#3a4a58">On in the client, not on the test page. DNSSEC is checked on the computer. The Blindfold server gets nothing of layer 3.</text>
+  <text x="112" y="1104" font-size="21" font-weight="700" fill="#9b2c2c">The protection holds only as long as relay and resolver do not work together.</text>
+  <rect x="80" y="1170" width="440" height="100" rx="16" fill="#1d7a46"/>
+  <text x="104" y="1212" font-size="23" font-weight="700" fill="#ffffff">The protection is maths</text>
+  <text x="104" y="1246" font-size="19" fill="#ffffff">The server cannot read your query</text>
+  <rect x="580" y="1170" width="440" height="100" rx="16" fill="#1f5fa8"/>
+  <text x="604" y="1212" font-size="23" font-weight="700" fill="#ffffff">Measured on one computer</text>
+  <text x="604" y="1246" font-size="19" fill="#ffffff">190 ms per lookup, not over the internet</text>
+  <rect x="1080" y="1170" width="440" height="100" rx="16" fill="#3a4a58"/>
+  <text x="1104" y="1212" font-size="23" font-weight="700" fill="#ffffff">Honest about the limits</text>
+  <text x="1104" y="1246" font-size="19" fill="#ffffff">The connection afterwards is visible</text>
+</svg>

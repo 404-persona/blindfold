@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: vad servern ser</title>
+<link rel="icon" href="ikon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="sv" href="vad-servern-ser.html">
+<link rel="alternate" hreflang="en" href="en/vad-servern-ser.html">
+<script type="module" src="seen.js"></script>
+</head>
+<body>
+<header class="topp">
+  <a class="marke" href="./">Blindfold</a>
+  <a class="sprak" href="en/vad-servern-ser.html" hreflang="en" lang="en">English</a>
+  <nav aria-label="Sidor">
+    <a href="./">Testa</a>
+    <a href="installera.html" class="nav-installera">Installera</a>
+    <a href="sa-fungerar.html">Så fungerar det</a>
+    <a href="teknik.html">Teknisk fördjupning</a>
+    <a href="om.html">Vad sidan lovar</a>
+    <a href="vad-servern-ser.html" aria-current="page">Vad servern ser</a>
+  </nav>
+</header>
+
+<main class="sida">
+  <h1>Vad servern ser</h1>
+  <p class="ingress">Här är allt Blindfold-servern sparar om de blinda frågor den har tagit emot de senaste 15 minuterna, högst 500 frågor: när varje fråga kom, hur stor den var och en kort kontrollsumma.</p>
+
+  <noscript>
+    <p class="ruta fel">Listan hämtas med JavaScript. Sidan behöver JavaScript för att visa den, och utan det skickas ingenting.</p>
+  </noscript>
+
+  <section id="saknas" class="ruta fel" hidden role="alert">
+    <p id="saknas-av" hidden>Den här webbläsaren har inte WebAssembly påslaget, så den kan inte ställa någon blind fråga på testsidan. Därför hämtar sidan ingen lista och skickar ingenting.</p>
+    <p id="saknas-gammal" hidden>Den här webbläsaren är för gammal för att ställa en blind fråga på testsidan. Krypteringen behöver delar av WebAssembly som bara nyare webbläsare har, till exempel Safari från version 16.4. Därför hämtar sidan ingen lista och skickar ingenting.</p>
+  </section>
+
+  <section id="inte-igang" class="ruta lugn" hidden role="status">
+    <p>Listan går inte att visa än, eftersom testuppslaget inte är igång ännu. Läs gärna <a href="sa-fungerar.html">hur Blindfold fungerar</a> under tiden.</p>
+    <button id="forsok-igen-lugn" class="knapp" type="button">Försök igen</button>
+  </section>
+
+  <section id="fel" class="ruta fel" hidden role="alert">
+    <p id="fel-text"></p>
+    <button id="forsok-igen" class="knapp" type="button">Försök igen</button>
+  </section>
+
+  <section id="lista" hidden aria-labelledby="lista-rubrik">
+    <h2 id="lista-rubrik">Frågor de senaste 15 minuterna, högst 500</h2>
+    <p id="egen" class="egen-not" hidden></p>
+    <p id="uppdaterad" class="status"></p>
+    <p id="tom" hidden>Servern har inte tagit emot någon fråga de senaste 15 minuterna.</p>
+    <table id="tabell" class="lista">
+      <thead>
+        <tr><th scope="col">Minut</th><th scope="col">Storlek</th><th scope="col">Kontrollsumma</th></tr>
+      </thead>
+      <tbody id="rader"></tbody>
+    </table>
+  </section>
+
+  <h2>Vad listan betyder</h2>
+  <dl class="fakta">
+    <div>
+      <dt>Minut</dt>
+      <dd>När frågan kom fram, avrundat nedåt till hel minut. Sekunderna sparas inte.</dd>
+    </div>
+    <div>
+      <dt>Storlek</dt>
+      <dd>Hur många byte frågan var. Alla frågor är lika stora, vilket namn som än slogs upp, så storleken säger ingenting om namnet.</dd>
+    </div>
+    <div>
+      <dt>Kontrollsumma</dt>
+      <dd>En kort kod som räknas fram ur den krypterade frågan. Testsidan visar samma kod efter ditt uppslag, så att du kan hitta din egen fråga här. Koden säger ingenting om namnet. <a href="om.html#kontrollsumma">Så räknas den fram</a>.</dd>
+    </div>
+  </dl>
+
+  <h2>Det här ser Blindfold-servern inte</h2>
+  <ul>
+    <li>Vilket namn du slog upp. Frågan är krypterad, och servern räknar på den utan att kunna läsa den.</li>
+    <li>Vilket svar du fick. Svaret är också krypterat, och bara din webbläsare kan låsa upp det.</li>
+  </ul>
+  <p>Blindfold-servern ser din IP-adress medan frågan pågår, som alla servrar på nätet gör. Den sparar inte adressen, och adressen finns inte i listan.</p>
+  <p>Sidan och servern körs på en hyrd server hos No Ack Hosting i Stockholm. Webbservern framför Blindfold-servern för ingen logg över besöken och skriver inte din IP-adress i någon fellogg. No Ack Hosting ser att din dator ansluter till servern, men inte vad som skickas. Det som står på den här sidan gäller Blindfold-servern och webbservern. Läs mer om <a href="om.html">vad sidan lovar och inte lovar</a>.</p>
+  <p>Listan uppdateras var tionde sekund och har med frågor från alla som använder tjänsten, inte bara dina. Din senaste fråga från testsidan är markerad, om du ställde den i samma flik.</p>
+</main>
+
+<footer class="fot">
+  <p>Sidan visar hur tekniken fungerar. Det fulla skyddet får du med den installerade klienten. Läs mer om <a href="om.html">vad sidan lovar och inte lovar</a>.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: what the page promises and does not promise</title>
+<link rel="icon" href="../ikon.png" type="image/png">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" hreflang="sv" href="../om.html">
+<link rel="alternate" hreflang="en" href="om.html">
+</head>
+<body>
+<header class="topp">
+  <a class="marke" href="index.html">Blindfold</a>
+  <a class="sprak" href="../om.html" hreflang="sv" lang="sv">Svenska</a>
+  <nav aria-label="Pages">
+    <a href="index.html">Try it</a>
+    <a href="installera.html" class="nav-installera">Install</a>
+    <a href="sa-fungerar.html">How it works</a>
+    <a href="teknik.html">Technical deep dive</a>
+    <a href="om.html" aria-current="page">What the page promises</a>
+    <a href="vad-servern-ser.html">What the server sees</a>
+  </nav>
+</header>
+
+<main class="sida">
+  <h1>What the page promises and does not promise</h1>
+  <p class="ingress">Blindfold is a DNS service where the provider cannot see which names you look up. The test page lets you try the technology itself in the browser.</p>
+
+  <h2>What the test page shows</h2>
+  <p>When you type a name, your browser computes an encrypted query. The server computes over its whole database with the encrypted query and sends back an encrypted answer. Only your browser can unlock the answer. The server never learns which name you typed.</p>
+  <p>Every query is the same size, whatever name you type. The page shows the size of the query, the start of the encrypted block and a checksum. The same checksum should be in the list <a href="vad-servern-ser.html">What the server sees</a>, so that you can see that the same block arrived.</p>
+  <p>The Blindfold server sees that a query came, when it came and from which IP address. It does not keep the IP address. The list holds only the minute, the size and the checksum of each query, for at most 15 minutes and at most 500 queries.</p>
+
+  <h2>What the test page does not promise</h2>
+  <p>The page and the code that encrypts the query come from the same server that receives the query. Whoever delivers the page also delivers the code. A server with bad intentions could send other code, which sends off what you type. That is why the test page is a demonstration of the technology and not full protection.</p>
+  <p>The full protection comes with the installed client. It is on your own computer, and its code is not replaced when you visit a page.</p>
+  <p>The test page and the Blindfold server run on a rented virtual server at No Ack Hosting in Stockholm. No other company stands in front of the server. The web server Caddy takes the encrypted connection and passes it on to the Blindfold server. Caddy keeps no log of visits, and the error logs, where your IP address could otherwise end up, are turned off. No Ack Hosting runs the network and the machines. The company sees that your computer connects to the server, when and how much data, but not what is sent in the encrypted connection, as long as it does not go into the server itself. What is said here about what is kept applies to the Blindfold server and the web server.</p>
+  <p>A server with bad intentions could also give a single visitor a version of the database of its own and then watch which queries arrive against just that version. The protection against that is that the checksums of every version of the database are published in a place the Blindfold server does not control, and that they are checked. That place is the public git repository <code>github.com/404-persona/blindfold-vittne</code>, which the nightly build writes to before a new version is put to use. When the second channel is on, which it is by default, the installed client uses a version only if it is listed there with the same checksum as in the server's witness. A version made for a single user then shows in the repository's history, which anyone can read. The repository does not protect against whoever holds its write key, that is the build machine, since it can change both the server and the repository. Full protection comes with a transparency log in a later stage. The test page does not make that check, so for the test page the protection against a split view is still conditional.</p>
+  <p>The promise is about what the query contains, not when it comes. The server sees when each query arrives, and the installed client asks exactly when a name is needed, for example when a page loads. The timing can therefore show that something was looked up, but not what.</p>
+  <p>Later on, the code and the builds of the page may be published with checksums. Anyone who wants to could then check that the page runs the published code. Nothing like that has been decided.</p>
+
+  <h2 id="kontrollsumma">How the checksum is computed</h2>
+  <p>The checksum is the first 8 hex digits of SHA-256 over the whole encrypted query. The browser computes it before the query is sent, and the server computes it the same way when the query arrives. So the same checksum should show on the test page and in the list <a href="vad-servern-ser.html">What the server sees</a>.</p>
+  <p>The query is encrypted with new randomness every time. Two queries for the same name therefore get different checksums, and the checksum cannot be traced back to the name.</p>
+
+  <h2>The three layers</h2>
+  <figure>
+    <a href="../bilder/sa-fungerar-blindfold-en.svg"><img src="../bilder/sa-fungerar-blindfold-en.svg" width="1600" height="1310" alt="Picture of how Blindfold works. Your computer looks up example.se. In layer 1 the most common names are already in a local copy, and then the computer answers at once. Otherwise the computer sends an encrypted query to the Blindfold server in layer 2. The server computes over the whole database, whose shape holds about 1 million names, and sends back an encrypted answer that only your computer can unlock. The server sees that a query came, when, from where and how big, but never the name. Layer 3 is a fallback outside Blindfold, through a relay that sees the IP address but not the name. Layer 3 is on in the installed client but not used by the test page. At the bottom: the protection is maths, 190 milliseconds per lookup measured on one computer and not over the internet, and the connection afterwards is visible on the network."></a>
+    <figcaption>How Blindfold works with the installed client. The test page uses only layer 2. Tap the picture to see it at full size.</figcaption>
+  </figure>
+  <ul class="lagerlista">
+    <li><strong>Layer 1: local copy</strong>
+    The installed client has a signed copy of the most common names on your computer. If the name is there, the client answers at once, without asking anyone. The test page does not use layer 1, because the copy is too big to download into a browser. The server behind the test page hands out the copy and the witness to installed clients, and the client compares the witness with the repository <code>github.com/404-persona/blindfold-vittne</code>.</li>
+    <li><strong>Layer 2: blind query</strong>
+    If the name is not in the copy, the client sends an encrypted query to the Blindfold server. The server computes over every row in the database and cannot see which row the query was about. This is what the test page shows. A name that is not in layer 2 gets the answer that it is not in the test database, even if it exists on the internet.</li>
+    <li><strong>Layer 3: fallback outside Blindfold</strong>
+    If the name is in neither layer 1 nor layer 2, the installed client asks an ordinary name server through a relay. The relay sees your IP address but not the name, and the name server sees the name but not your IP address. That protection holds only as long as the relay and the name server do not work together, and it is not part of Blindfold's protection. Layer 3 is on by default in the installed client. The test page does not use layer 3.</li>
+  </ul>
+</main>
+
+<footer class="fot">
+  <p><a href="index.html">Back to the test page</a></p>
+</footer>
+</body>
+</html>

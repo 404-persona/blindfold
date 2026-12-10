@@ -1,0 +1,49 @@
+Blindfold för Windows
+=====================
+
+Blindfold är en DNS-tjänst som körs på din egen dator. Den svarar ur en
+lokal kopia av de vanligaste namnen, eller frågar Blindfold-servern på ett
+sätt som gör att servern inte får veta vilket namn det gällde.
+
+Krav: Windows 10 eller 11 (64 bitar) och ett administratörskonto.
+
+Installera: dubbelklicka på "Installera Blindfold.cmd" i den här mappen.
+Packa upp zip-filen först (Extrahera alla), annars hittar installationen
+inte sina filer. Visar Windows "Windows skyddade datorn", välj Mer
+information och sedan Kör ändå. Svara Ja när Windows frågar om appen får
+göra ändringar.
+
+Installationen sparar DNS-inställningen för varje nätverkskort och pekar dem
+sedan på Blindfold. Går något fel läggs allt tillbaka som det var.
+
+Se att det fungerar: tryck Windows-tangenten och R, skriv raden nedan och
+tryck Retur. Ett fönster med statusen öppnas.
+
+    cmd /k "C:\Program Files\Blindfold\blindfold.exe" status
+
+Avinstallera: Inställningar, Appar, Installerade appar, Blindfold,
+Avinstallera. Det går också att dubbelklicka på
+"Avinstallera Blindfold.cmd" i den här mappen. Avinstallationen lägger
+tillbaka DNS precis som den var före installationen och tar sedan bort
+tjänsten och programmen.
+
+Stäng av webbläsarens egen säkra DNS (DNS över HTTPS), annars går
+webbläsarens uppslag förbi Blindfold. Ett VPN som sätter egen DNS går också
+förbi Blindfold medan det är anslutet.
+
+Mer om Blindfold, och om vad tjänsten lovar och inte lovar:
+https://blindfold.404haven.se
+
+Innehåll:
+    Installera Blindfold.cmd     installationen (dubbelklicka)
+    Avinstallera Blindfold.cmd   avinstallationen
+    installera.ps1               installationen, skriptet
+    avinstallera.ps1             avinstallationen, skriptet
+    gemensamt.ps1                hjälpfil till båda skripten
+    blindfold-daemon.exe         tjänsten
+    blindfold.exe                blindfold status
+    lager3-standard.json         ombuden och resolvrarna för lager 3
+    LICENSE                      licensen (AGPL-3.0)
+    TREDJEPART.txt               licenserna för bibliotek som byggts in
+
+Källkoden: https://github.com/404-persona/blindfold

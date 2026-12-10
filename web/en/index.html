@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: a DNS service that never learns what you look up</title>
+<link rel="icon" href="../ikon.png" type="image/png">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" hreflang="sv" href="../">
+<link rel="alternate" hreflang="en" href="index.html">
+<script type="module" src="../app.js"></script>
+</head>
+<body class="start">
+<header class="topp">
+  <a class="marke" href="index.html">Blindfold</a>
+  <a class="sprak" href="../" hreflang="sv" lang="sv">Svenska</a>
+  <nav aria-label="Pages">
+    <a href="index.html" aria-current="page">Try it</a>
+    <a href="installera.html" class="nav-installera">Install</a>
+    <a href="sa-fungerar.html">How it works</a>
+    <a href="teknik.html">Technical deep dive</a>
+    <a href="om.html">What the page promises</a>
+    <a href="vad-servern-ser.html">What the server sees</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Blindfold: DNS that does not see what you look up</h1>
+  <p class="ingress">Your computer asks a DNS server for the address of every website you open, and that server sees which sites you visit. Blindfold answers without any server learning which name you asked for.</p>
+
+  <noscript>
+    <p class="ruta fel">The page needs JavaScript and WebAssembly to encrypt the query here in the browser. Without them, nothing is sent.</p>
+  </noscript>
+
+  <section id="saknas" class="ruta fel" hidden role="alert">
+    <p id="saknas-av" hidden>This browser does not have WebAssembly turned on. The page needs it to encrypt the query here in the browser. Without it, nothing is sent.</p>
+    <p id="saknas-gammal" hidden>This browser is too old for the page. The encryption needs parts of WebAssembly that only newer browsers have, such as Safari from version 16.4. So nothing is sent.</p>
+  </section>
+
+  <section id="inte-igang" class="ruta lugn" hidden role="status">
+    <p>The test lookup is not running yet. In the meantime, you are welcome to read <a href="sa-fungerar.html">how Blindfold works</a> or the <a href="teknik.html">technical deep dive</a>.</p>
+  </section>
+
+  <form id="uppslag" class="uppslag" autocomplete="off" aria-labelledby="testa">
+    <h2 id="testa">Try it yourself</h2>
+    <label for="namn" class="dold">Domain name</label>
+    <div class="rad">
+      <input id="namn" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="example.se" maxlength="300" required>
+      <button type="submit">Look up</button>
+    </div>
+    <p class="exempelrad"><span>Examples:</span> <button type="button" class="exempel" data-namn="wikipedia.org">wikipedia.org</button><button type="button" class="exempel" data-namn="github.com">github.com</button><button type="button" class="exempel" data-namn="bbc.co.uk">bbc.co.uk</button></p>
+    <p class="hjalp">The name is encrypted here in the browser and never leaves it in plain text. Then compare the query's checksum with the list <a href="vad-servern-ser.html">What the server sees</a>, which only shows that a query arrived.</p>
+  </form>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <section id="resultat" class="ruta resultat" hidden aria-labelledby="svar">
+    <p id="lager" class="lager">Layer 2: blind query</p>
+    <h2 id="svar" class="svar"></h2>
+    <p id="rensat" class="forklaring" hidden></p>
+    <ul id="adresser" class="adresser"></ul>
+    <p id="ogiltigt" class="forklaring" hidden></p>
+
+    <div id="skickat" class="skickat">
+      <h3>This is what was sent to the server</h3>
+      <dl class="fakta">
+        <div>
+          <dt>Size of the query</dt>
+          <dd><span id="storlek" class="tal"></span> bytes. Every query is the same size, whatever name you look up.</dd>
+        </div>
+        <div>
+          <dt>Start of the encrypted block</dt>
+          <dd><code id="hex32" class="hex"></code>
+          <span class="forklaring">The first 32 hex digits. The next query for the same name looks completely different.</span></dd>
+        </div>
+        <div>
+          <dt>Checksum</dt>
+          <dd><code id="sha8" class="hex"></code>
+          <span class="forklaring">The first 8 hex digits of SHA-256 over the whole block.</span></dd>
+        </div>
+      </dl>
+      <p>Look for the checksum in the list <a href="vad-servern-ser.html">What the server sees</a>. It holds only the minute, the size and the checksum of each query, never the name.</p>
+    </div>
+  </section>
+
+  <section id="fel" class="ruta fel" hidden role="alert"></section>
+
+  <section class="tre-lager" aria-labelledby="lagren">
+    <h2 id="lagren">Three layers</h2>
+    <ul>
+      <li><strong>Layer 1, on your computer.</strong> A signed copy of the most common names. The query never leaves the computer.</li>
+      <li><strong>Layer 2, blind query.</strong> The server computes on an encrypted query and does not see the name. This is what you try here.</li>
+      <li><strong>Layer 3, through a relay.</strong> Other names go encrypted through a relay. No one sees both who you are and the name.</li>
+    </ul>
+    <p class="installera-rad"><span>The client installed on the computer takes over its DNS and gives the full protection.</span> <a class="knapp" href="installera.html">Install Blindfold</a></p>
+  </section>
+</main>
+
+<footer class="fot">
+  <p>The test page shows layer 2. Read more about <a href="om.html">what the page promises and does not promise</a>.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,71 @@
+# Systemtjänst: Blindfold som datorns DNS på 127.0.0.1:53 och [::1]:53.
+# Installeras av installera.sh i /etc/systemd/system/ och tas bort av
+# /usr/local/lib/blindfold/avinstallera.sh. Servern (BF_SERVER, med
+# IP-adress eller värdnamn), den publika nyckeln, vittnet (en URL eller
+# /etc/blindfold/witness.json) och den andra kanalen (vittnesrepot, eller
+# av) står i /etc/blindfold/daemon.env, som installationen skriver. Ett
+# värdnamn i BF_SERVER löser daemonen upp själv genom lager 1 och lager 3,
+# aldrig genom datorns DNS.
+#
+# Tjänsten kör som en tillfällig systemanvändare (DynamicUser): systemd
+# skapar den när tjänsten startar och tar bort den när den stoppas, så
+# inget läggs till i /etc/passwd. Statuskatalogen /var/lib/blindfold (en
+# länk till /var/lib/private/blindfold) och /run/blindfold ägs av den.
+
+[Unit]
+Description=Blindfold, lokal DNS-tjänst
+Documentation=https://blindfold.404haven.se
+Wants=network-online.target nss-lookup.target
+After=network-online.target mullvad-daemon.service
+Before=nss-lookup.target
+# Restart however often it stops: with the computer's DNS pointing here,
+# a daemon given up on means no DNS at all.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=blindfold
+StateDirectoryMode=0700
+EnvironmentFile=/etc/blindfold/daemon.env
+ExecStart=/usr/local/bin/blindfold-daemon --state /var/lib/blindfold --server ${BF_SERVER} --pubkey ${BF_PUBKEY} --witness ${BF_WITNESS} --vittne2 ${BF_VITTNE2}
+# Also after exit code 0 (a stray SIGTERM). systemctl stop still stops it.
+Restart=always
+RestartSec=2
+TimeoutStopSec=20
+MemoryMax=2G
+RuntimeDirectory=blindfold
+RuntimeDirectoryMode=0700
+# No RuntimeDirectoryPreserve: with DynamicUser it moves /run/blindfold to
+# /run/private/ behind a symlink, and SELinux on Fedora (init_t, var_run_t)
+# refuses to create that link, so the service never starts. Without it
+# /run/blindfold is emptied whenever the service stops, also on a restart,
+# and the unique-name count starts over then.
+UMask=0077
+
+# Port 53 utan root, och inget annat.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+
+# Bara statuskatalogen och /run/blindfold går att skriva i (DynamicUser
+# ger också ProtectSystem=strict, PrivateTmp och RemoveIPC).
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

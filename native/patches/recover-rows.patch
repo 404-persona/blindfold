@@ -1,0 +1,68 @@
+diff --git a/hintless_simplepir/client.cc b/hintless_simplepir/client.cc
+index 7f771eb..d37d1e3 100644
+--- a/hintless_simplepir/client.cc
++++ b/hintless_simplepir/client.cc
+@@ -245,6 +245,45 @@ absl::StatusOr<std::string> Client::RecoverRecord(
+   return ReconstructRecord(values, params_);
+ }
+ 
++absl::StatusOr<std::string> Client::RecoverRows(
++    const HintlessPirResponse& response, int64_t row_begin, int64_t row_count) {
++  int num_shards =
++      DivAndRoundUp(params_.db_record_bit_size, params_.lwe_plaintext_bit_size);
++  if (num_shards != 1) {
++    return absl::FailedPreconditionError(
++        "`RecoverRows` requires a database with a single shard.");
++  }
++  if (row_begin < 0 || row_count < 0 || row_begin > params_.db_rows ||
++      row_count > params_.db_rows - row_begin) {
++    return absl::InvalidArgumentError("Row range is out of bounds.");
++  }
++  if (response.ct_records_size() != 1) {
++    return absl::InvalidArgumentError("`response` has incorrect size.");
++  }
++  RLWE_ASSIGN_OR_RETURN(std::vector<lwe::Vector> decryption_parts,
++                        RecoverLweDecryptionParts(response));
++  std::vector<lwe::Integer> ct_records =
++      DeserializeLweCiphertext(response.ct_records(0));
++  if (ct_records.size() != params_.db_rows ||
++      decryption_parts[0].size() < params_.db_rows) {
++    return absl::InvalidArgumentError(
++        "The server response has incorrect dimension.");
++  }
++
++  int log_scaling_factor =
++      params_.lwe_modulus_bit_size - params_.lwe_plaintext_bit_size;
++  std::string rows;
++  for (int64_t r = row_begin; r < row_begin + row_count; ++r) {
++    // Same steps as `RecoverRecord`, for one row at a time.
++    lwe::Vector noisy_plaintext{{ct_records[r]}};
++    noisy_plaintext[0] -= decryption_parts[0][r];
++    RLWE_RETURN_IF_ERROR(
++        lwe::RemoveErrorInPlace(noisy_plaintext, log_scaling_factor));
++    rows += ReconstructRecord({noisy_plaintext.eval()(0)}, params_);
++  }
++  return rows;
++}
++
+ absl::StatusOr<std::vector<lwe::Vector>> Client::RecoverLweDecryptionParts(
+     const HintlessPirResponse& response) const {
+   using BigInteger = rlwe::uint256;
+diff --git a/hintless_simplepir/client.h b/hintless_simplepir/client.h
+index b07540c..31a70bd 100644
+--- a/hintless_simplepir/client.h
++++ b/hintless_simplepir/client.h
+@@ -53,6 +53,13 @@ class Client {
+   absl::StatusOr<std::string> RecoverRecord(
+       const HintlessPirResponse& response);
+ 
++  // Returns the records in rows [row_begin, row_begin + row_count) of the
++  // column selected by the last request, concatenated (Blindfold). Requires a
++  // database with a single shard.
++  absl::StatusOr<std::string> RecoverRows(const HintlessPirResponse& response,
++                                          int64_t row_begin,
++                                          int64_t row_count);
++
+  private:
+   using RlweInteger = Parameters::RlweInteger;
+   using RlweModularInt = rlwe::MontgomeryInt<RlweInteger>;

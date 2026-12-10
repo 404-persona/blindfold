@@ -1,0 +1,21 @@
+# name,ttl,a1;a2,aaaa1;aaaa2
+example.se,300,192.0.2.10;192.0.2.11,2001:db8::10;2001:db8::11
+www.example.se,300,192.0.2.10,2001:db8::10
+mail.example.se,600,192.0.2.25,
+example.com,3600,198.51.100.1;198.51.100.2,
+www.example.com,3600,198.51.100.1,2001:db8:1::1
+example.org,300,203.0.113.7,
+www.example.org,300,203.0.113.7,
+ipv6-only.example.org,120,,2001:db8:2::1
+test-1.example.net,60,192.0.2.101,
+test-2.example.net,60,192.0.2.102,
+test-3.example.net,60,192.0.2.103,
+test-4.example.net,60,192.0.2.104,
+api.example.net,300,198.51.100.20;198.51.100.21,2001:db8:3::20;2001:db8:3::21
+cdn.example.net,900,203.0.113.50;203.0.113.51,2001:db8:4::50
+static.example.com,86400,198.51.100.30,
+shop.example.se,300,192.0.2.40,2001:db8:5::40
+blog.example.se,300,192.0.2.41,
+docs.example.org,1800,203.0.113.60,2001:db8:6::60
+status.example.net,60,192.0.2.70,
+login.example.com,300,198.51.100.80;198.51.100.81,

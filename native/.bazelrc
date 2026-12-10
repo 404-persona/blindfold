@@ -1,0 +1,25 @@
+# Every dependency is built PIC only (no .o/.pic.o duplicates), so the Rust
+# static archive and the ordinary binaries share one configuration.
+build --force_pic
+# Kept as an alias: older commands pass --config=static.
+build:static --force_pic
+
+# WebAssembly (Emscripten 7.0.1) for the test page: scripts/bygg-wasm.sh.
+# Wasm exceptions match Rust's wasm32-unknown-emscripten target.
+build:wasm --incompatible_enable_cc_toolchain_resolution
+build:wasm --platforms=@emsdk//:platform_wasm
+build:wasm --features=wasm_exceptions
+build:wasm --features=wasm_simd
+# Own output directory (k8-opt-wasm), so host and wasm builds do not evict each other.
+build:wasm --platform_suffix=wasm
+
+# Windows x86_64 (mingw, libc++ från zig) för klienten i etapp 6:
+# docs/etapp6-verktyg.md. Egen utkatalog, som för wasm.
+build:windows --incompatible_enable_cc_toolchain_resolution
+build:windows --platforms=@zig_sdk//platform:windows_amd64
+build:windows --extra_toolchains=@zig_sdk//toolchain:windows_amd64
+build:windows --platform_suffix=windows
+# glogs Windows-port förutsätter MSVC; mingw har redan mode_t.
+build:windows --per_file_copt=external/glog.*@-DHAVE_MODE_T
+# gflags känner igen Windows bara på --cpu (här k8) och tar då med fnmatch.h, som mingw saknar.
+build:windows --per_file_copt=external/gflags.*@-UHAVE_FNMATCH_H

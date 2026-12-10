@@ -1,0 +1,74 @@
+diff --git a/hintless_simplepir/server.cc b/hintless_simplepir/server.cc
+index f66aa15..33bdfd9 100644
+--- a/hintless_simplepir/server.cc
++++ b/hintless_simplepir/server.cc
+@@ -169,10 +169,43 @@ std::vector<std::vector<Integer>> EncodeLweMatrix(
+ 
+ }  // namespace
+ 
++absl::Status Server::PreprocessWithSeeds(
++    const HintlessPirServerPublicParams& seeds) {
++  const size_t num_linpir_instances = params_.linpir_params.ts.size();
++  if (seeds.prng_seed_lwe_query_pad().empty() ||
++      seeds.prng_seed_linpir_gk_pad().empty() ||
++      seeds.prng_seed_linpir_ct_pads_size() != num_linpir_instances) {
++    return absl::InvalidArgumentError("`seeds` does not match the parameters.");
++  }
++  // Build everything into locals first, so a failure leaves the server as it
++  // was. The given seeds are used instead of sampling new ones.
++  std::unique_ptr<rlwe::SecurePrng> prng;
++  if (params_.prng_type == rlwe::PRNG_TYPE_HKDF) {
++    RLWE_ASSIGN_OR_RETURN(
++        prng, rlwe::SingleThreadHkdfPrng::Create(seeds.prng_seed_lwe_query_pad()));
++  } else {
++    RLWE_ASSIGN_OR_RETURN(
++        prng,
++        rlwe::SingleThreadChaChaPrng::Create(seeds.prng_seed_lwe_query_pad()));
++  }
++  RLWE_ASSIGN_OR_RETURN(
++      auto pad,
++      lwe::ExpandPad(params_.db_cols, params_.lwe_secret_dim, prng.get()));
++  prng_seed_lwe_query_pad_ = seeds.prng_seed_lwe_query_pad();
++  prng_seed_linpir_ct_pads_.assign(seeds.prng_seed_linpir_ct_pads().begin(),
++                                   seeds.prng_seed_linpir_ct_pads().end());
++  prng_seed_linpir_gk_pad_ = seeds.prng_seed_linpir_gk_pad();
++  lwe_query_pad_ = std::make_unique<const lwe::Matrix>(std::move(pad));
++  return PreprocessWithCurrentSeeds();
++}
++
+ absl::Status Server::Preprocess() {
+   // Refresh the PRNG seeds.
+   RLWE_RETURN_IF_ERROR(GeneratePublicParams());
++  return PreprocessWithCurrentSeeds();
++}
+ 
++absl::Status Server::PreprocessWithCurrentSeeds() {
+   // Make sure the hint is up to date.
+   RLWE_RETURN_IF_ERROR(database_->UpdateLweQueryPad(lwe_query_pad_.get()));
+   RLWE_RETURN_IF_ERROR(database_->UpdateHints());
+diff --git a/hintless_simplepir/server.h b/hintless_simplepir/server.h
+index 6d8a217..dc61124 100644
+--- a/hintless_simplepir/server.h
++++ b/hintless_simplepir/server.h
+@@ -52,6 +52,11 @@ class Server {
+   // be called before accepting client requests.
+   absl::Status Preprocess();
+ 
++  // Like `Preprocess()`, but uses the PRNG seeds in `seeds` instead of
++  // sampling new ones, so that servers with the same seeds and database
++  // produce interchangeable public parameters and responses (Blindfold).
++  absl::Status PreprocessWithSeeds(const HintlessPirServerPublicParams& seeds);
++
+   absl::StatusOr<HintlessPirResponse> HandleRequest(
+       const HintlessPirRequest& request);
+ 
+@@ -80,6 +85,9 @@ class Server {
+   // This is part of the preprocess steps.
+   absl::Status GeneratePublicParams();
+ 
++  // Preprocesses the database and the LinPir servers with the current seeds.
++  absl::Status PreprocessWithCurrentSeeds();
++
+   // Returns if the server has been preprocessed to accept requests.
+   bool IsPreprocessed() const { return lwe_query_pad_ != nullptr; }
+ 

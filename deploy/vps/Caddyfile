@@ -1,0 +1,26 @@
+# Blindfold, den publika testsidan, direkt på test-VPS:en (ingen Cloudflare framför).
+#
+# - Ingen åtkomstlogg (log_skip, och ingen log-direktiv på sajten).
+# - Bara loggarna om certifikaten skrivs (tls.obtain, tls.renew,
+#   tls.issuance, tls.cache). Alla andra, bland dem felloggen http.log.error,
+#   reverse_proxy och http.stdlib, kan innehålla besökarens adress och skrivs
+#   inte.
+# - Säkerhetshuvudena och Cache-Control kommer bara från servern.
+# - Besökarens adress och kakor följer inte med till servern.
+{
+	log default {
+		output stderr
+		include tls.obtain tls.renew tls.issuance tls.cache
+	}
+}
+
+blindfold.404haven.se {
+	log_skip
+
+	reverse_proxy 127.0.0.1:8080 {
+		header_up -Cookie
+		header_up -X-Forwarded-For
+		header_up -Forwarded
+		header_up -X-Real-Ip
+	}
+}

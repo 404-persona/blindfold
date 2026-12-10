@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1350" viewBox="0 0 1600 1350" font-family="Noto Sans, DejaVu Sans, sans-serif">
+  <defs>
+    <marker id="pil" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="22" refX="18" refY="11" orient="auto">
+      <path d="M0,0 L22,11 L0,22 z" fill="#14202b"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="1350" fill="#ffffff"/>
+
+  <!-- Titel -->
+  <text x="80" y="92" font-size="52" font-weight="700" fill="#14202b">Så fungerar Blindfold</text>
+  <text x="80" y="140" font-size="26" fill="#3a4a58">DNS där inte ens leverantören kan se vilka namn du slår upp</text>
+
+  <!-- Din dator -->
+  <rect x="80" y="190" width="520" height="640" rx="22" fill="#eef4fb" stroke="#1f5fa8" stroke-width="3"/>
+  <rect x="80" y="190" width="520" height="64" rx="22" fill="#1f5fa8"/>
+  <rect x="80" y="222" width="520" height="32" fill="#1f5fa8"/>
+  <text x="112" y="234" font-size="30" font-weight="700" fill="#ffffff">Din dator</text>
+
+  <circle cx="132" cy="312" r="24" fill="#1f5fa8"/>
+  <text x="132" y="321" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+  <text x="172" y="306" font-size="25" font-weight="700" fill="#14202b">Du slår upp example.se</text>
+  <text x="172" y="338" font-size="21" fill="#3a4a58">Tjänsten blindfold-daemon i datorn</text>
+  <text x="172" y="364" font-size="21" fill="#3a4a58">tar emot frågan. Namnet lämnar aldrig</text>
+  <text x="172" y="390" font-size="21" fill="#3a4a58">datorn i klartext.</text>
+
+  <rect x="112" y="416" width="456" height="112" rx="14" fill="#ffffff" stroke="#9db4cc" stroke-width="2"/>
+  <text x="132" y="452" font-size="23" font-weight="700" fill="#14202b">Lager 1: lokal kopia</text>
+  <text x="132" y="484" font-size="20" fill="#3a4a58">Oftast finns namnet redan i datorn.</text>
+  <text x="132" y="512" font-size="20" fill="#3a4a58">Då svarar den direkt, utan att fråga någon.</text>
+
+  <circle cx="132" cy="580" r="24" fill="#1f5fa8"/>
+  <text x="132" y="589" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+  <text x="172" y="574" font-size="25" font-weight="700" fill="#14202b">Lager 2: krypterad fråga</text>
+  <text x="172" y="606" font-size="21" fill="#3a4a58">Datorn räknar ut vilken kolumn namnet</text>
+  <text x="172" y="634" font-size="21" fill="#3a4a58">ligger i och krypterar frågan om den.</text>
+  <text x="172" y="662" font-size="21" fill="#3a4a58">Alla frågor är exakt lika stora.</text>
+
+  <circle cx="132" cy="734" r="24" fill="#1d7a46"/>
+  <text x="132" y="743" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+  <text x="172" y="728" font-size="25" font-weight="700" fill="#14202b">Datorn låser upp svaret</text>
+  <text x="172" y="760" font-size="21" fill="#3a4a58">Bara din dator har nyckeln.</text>
+  <text x="172" y="792" font-size="22" font-weight="700" fill="#1d7a46">example.se = 192.0.2.10</text>
+
+  <!-- Pilar -->
+  <line x1="610" y1="430" x2="990" y2="430" stroke="#14202b" stroke-width="4" marker-end="url(#pil)"/>
+  <rect x="680" y="378" width="240" height="38" rx="8" fill="#14202b"/>
+  <text x="800" y="404" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">krypterad fråga</text>
+  <text x="800" y="466" font-size="19" fill="#3a4a58" text-anchor="middle">533 kB, lika stor för alla namn</text>
+
+  <line x1="990" y1="640" x2="610" y2="640" stroke="#14202b" stroke-width="4" marker-end="url(#pil)"/>
+  <rect x="680" y="588" width="240" height="38" rx="8" fill="#14202b"/>
+  <text x="800" y="614" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">krypterat svar</text>
+  <text x="800" y="676" font-size="19" fill="#3a4a58" text-anchor="middle">377 kB, bara du kan läsa det</text>
+
+  <!-- Servern -->
+  <rect x="1000" y="190" width="520" height="640" rx="22" fill="#f3f4f6" stroke="#3a4a58" stroke-width="3"/>
+  <rect x="1000" y="190" width="520" height="64" rx="22" fill="#3a4a58"/>
+  <rect x="1000" y="222" width="520" height="32" fill="#3a4a58"/>
+  <text x="1032" y="234" font-size="30" font-weight="700" fill="#ffffff">Blindfold-servern</text>
+
+  <text x="1032" y="306" font-size="25" font-weight="700" fill="#14202b">Räknar på hela databasen</text>
+  <text x="1032" y="338" font-size="21" fill="#3a4a58">Varje fråga berör varje rad, så servern</text>
+  <text x="1032" y="366" font-size="21" fill="#3a4a58">kan inte se vilken kolumn du ville ha.</text>
+
+  <!-- Databasrutnät -->
+  <g fill="#c9d1da">
+    <rect x="1052" y="396" width="44" height="30" rx="4"/><rect x="1104" y="396" width="44" height="30" rx="4"/><rect x="1156" y="396" width="44" height="30" rx="4"/><rect x="1208" y="396" width="44" height="30" rx="4"/><rect x="1260" y="396" width="44" height="30" rx="4"/><rect x="1312" y="396" width="44" height="30" rx="4"/><rect x="1364" y="396" width="44" height="30" rx="4"/><rect x="1416" y="396" width="44" height="30" rx="4"/>
+    <rect x="1052" y="434" width="44" height="30" rx="4"/><rect x="1104" y="434" width="44" height="30" rx="4"/><rect x="1156" y="434" width="44" height="30" rx="4"/><rect x="1208" y="434" width="44" height="30" rx="4"/><rect x="1260" y="434" width="44" height="30" rx="4"/><rect x="1312" y="434" width="44" height="30" rx="4"/><rect x="1364" y="434" width="44" height="30" rx="4"/><rect x="1416" y="434" width="44" height="30" rx="4"/>
+    <rect x="1052" y="472" width="44" height="30" rx="4"/><rect x="1104" y="472" width="44" height="30" rx="4"/><rect x="1156" y="472" width="44" height="30" rx="4"/><rect x="1208" y="472" width="44" height="30" rx="4"/><rect x="1260" y="472" width="44" height="30" rx="4"/><rect x="1312" y="472" width="44" height="30" rx="4"/><rect x="1364" y="472" width="44" height="30" rx="4"/><rect x="1416" y="472" width="44" height="30" rx="4"/>
+    <rect x="1052" y="510" width="44" height="30" rx="4"/><rect x="1104" y="510" width="44" height="30" rx="4"/><rect x="1156" y="510" width="44" height="30" rx="4"/><rect x="1208" y="510" width="44" height="30" rx="4"/><rect x="1260" y="510" width="44" height="30" rx="4"/><rect x="1312" y="510" width="44" height="30" rx="4"/><rect x="1364" y="510" width="44" height="30" rx="4"/><rect x="1416" y="510" width="44" height="30" rx="4"/>
+  </g>
+  <text x="1260" y="572" font-size="19" fill="#3a4a58" text-anchor="middle">1 miljon namn, alla rutor räknas varje gång</text>
+
+  <rect x="1032" y="600" width="456" height="160" rx="14" fill="#ffffff" stroke="#9aa5b1" stroke-width="2"/>
+  <text x="1050" y="636" font-size="23" font-weight="700" fill="#14202b">Det här ser servern</text>
+  <text x="1050" y="668" font-size="20" fill="#3a4a58">Att en fråga kom, när, varifrån och hur stor.</text>
+  <text x="1050" y="698" font-size="20" fill="#3a4a58">IP-adress och exakt tid sparas inte.</text>
+  <text x="1050" y="734" font-size="21" font-weight="700" fill="#9b2c2c">Namnet ser servern aldrig.</text>
+
+  <!-- Lager 3: tredje vägen, utanför Blindfold -->
+  <rect x="80" y="870" width="1440" height="300" rx="22" fill="#fdf6ec" stroke="#8a4b0f" stroke-width="3"/>
+  <rect x="80" y="870" width="1440" height="64" rx="22" fill="#8a4b0f"/>
+  <rect x="80" y="902" width="1440" height="32" fill="#8a4b0f"/>
+  <text x="112" y="914" font-size="30" font-weight="700" fill="#ffffff">Lager 3: reserv utanför Blindfold</text>
+  <rect x="1150" y="883" width="340" height="38" rx="19" fill="#ffffff"/>
+  <text x="1320" y="909" font-size="21" font-weight="700" fill="#9b2c2c" text-anchor="middle">inte skyddat av Blindfold</text>
+
+  <rect x="112" y="960" width="330" height="110" rx="14" fill="#ffffff" stroke="#c08a4a" stroke-width="2"/>
+  <text x="132" y="996" font-size="23" font-weight="700" fill="#14202b">Din dator</text>
+  <text x="132" y="1026" font-size="20" fill="#3a4a58">Oftast namn som saknas</text>
+  <text x="132" y="1052" font-size="20" fill="#3a4a58">i lager 1 och 2.</text>
+
+  <line x1="446" y1="1020" x2="629" y2="1020" stroke="#14202b" stroke-width="4" marker-end="url(#pil)"/>
+  <text x="538" y="1004" font-size="18" fill="#3a4a58" text-anchor="middle">krypterad fråga</text>
+
+  <rect x="635" y="960" width="330" height="110" rx="14" fill="#ffffff" stroke="#c08a4a" stroke-width="2"/>
+  <text x="655" y="996" font-size="23" font-weight="700" fill="#14202b">Ombud</text>
+  <text x="655" y="1026" font-size="20" fill="#3a4a58">Ser din IP-adress,</text>
+  <text x="655" y="1052" font-size="20" fill="#3a4a58">men inte namnet.</text>
+
+  <line x1="969" y1="1020" x2="1152" y2="1020" stroke="#14202b" stroke-width="4" marker-end="url(#pil)"/>
+  <text x="1061" y="1004" font-size="18" fill="#3a4a58" text-anchor="middle">skickas vidare</text>
+
+  <rect x="1158" y="960" width="330" height="110" rx="14" fill="#ffffff" stroke="#c08a4a" stroke-width="2"/>
+  <text x="1178" y="996" font-size="23" font-weight="700" fill="#14202b">Resolver</text>
+  <text x="1178" y="1026" font-size="20" fill="#3a4a58">Ser namnet, men inte</text>
+  <text x="1178" y="1052" font-size="20" fill="#3a4a58">din IP-adress.</text>
+
+  <text x="112" y="1108" font-size="20" fill="#3a4a58">Påslaget i tjänsten, inte på testsidan. DNSSEC kontrolleras i datorn. Blindfold-servern får inget om lager 3.</text>
+  <text x="112" y="1144" font-size="21" font-weight="700" fill="#9b2c2c">Skyddet håller bara så länge ombud och resolver inte samarbetar.</text>
+
+  <!-- Fakta längst ned -->
+  <rect x="80" y="1210" width="440" height="100" rx="16" fill="#1d7a46"/>
+  <text x="104" y="1252" font-size="23" font-weight="700" fill="#ffffff">Skyddet är matematiskt</text>
+  <text x="104" y="1286" font-size="19" fill="#ffffff">Servern kan inte läsa din fråga</text>
+
+  <rect x="580" y="1210" width="440" height="100" rx="16" fill="#1f5fa8"/>
+  <text x="604" y="1252" font-size="23" font-weight="700" fill="#ffffff">Snabbt nog för vardagen</text>
+  <text x="604" y="1286" font-size="19" fill="#ffffff">Lager 1 på 0,2 ms, lager 2 på cirka 0,6 s</text>
+
+  <rect x="1080" y="1210" width="440" height="100" rx="16" fill="#3a4a58"/>
+  <text x="1104" y="1252" font-size="23" font-weight="700" fill="#ffffff">Ärligt om gränserna</text>
+  <text x="1104" y="1286" font-size="19" fill="#ffffff">Anslutningen efteråt syns för nätet</text>
+</svg>

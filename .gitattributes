@@ -1,0 +1,3 @@
+# .cmd-filerna sparas byte för byte, med CRLF: cmd.exe hittar annars inte
+# alltid etiketterna för goto i en fil med bara LF.
+deploy/windows/*.cmd -text

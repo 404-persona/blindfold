@@ -1,0 +1,4 @@
+[toolchain]
+channel = "1.100.0"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-emscripten", "aarch64-linux-android", "x86_64-pc-windows-gnu"]

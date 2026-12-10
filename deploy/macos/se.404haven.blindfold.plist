@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Blindfold som systemtjänst på macOS (launchd), DNS på 127.0.0.1:53 och [::1]:53.
+
+  Mall: deploy/macos/installera.sh fyller i @SERVER@, @PUBKEY@, @VITTNE@ och
+  @VITTNE2@ (kontrollerade värden utan tecken som behöver skyddas i XML) och
+  skriver resultatet till /Library/LaunchDaemons/se.404haven.blindfold.plist
+  (root, 0644). Avinstallationen tar bort den filen.
+
+  - Tjänsten kör som den dolda systemanvändaren _blindfold, aldrig som root.
+  - En process utan root får inte binda port 53 till en bestämd adress på
+    macOS. launchd (root) binder därför de fyra uttagen under Sockets och
+    lämnar över dem när tjänsten startar (daemonens flagga launchd hämtar
+    dem med launch_activate_socket). Uttagen ligger kvar hos launchd medan
+    tjänsten startas om, så att frågor väntar i stället för att nekas.
+  - RunAtLoad: startar när datorn startar (och när tjänsten laddas).
+    KeepAlive: startas om varje gång den stannar, med 5 s mellanrum
+    (ThrottleInterval). Med datorns DNS här är en stoppad tjänst ingen DNS alls.
+  - Statusen ligger i /Library/Application Support/Blindfold/tillstand, den
+    enda katalog som _blindfold får skriva i. Raderna (utan namn) hamnar i
+    /Library/Logs/Blindfold/blindfold-daemon.log.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>se.404haven.blindfold</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/local/lib/blindfold/blindfold-daemon</string>
+		<string>--launchd</string>
+		<string>--state</string>
+		<string>/Library/Application Support/Blindfold/tillstand</string>
+		<string>--server</string>
+		<string>@SERVER@</string>
+		<string>--pubkey</string>
+		<string>@PUBKEY@</string>
+		<string>--witness</string>
+		<string>@VITTNE@</string>
+		<string>--vittne2</string>
+		<string>@VITTNE2@</string>
+		<string>--lager3</string>
+		<string>/usr/local/lib/blindfold/lager3-standard.json</string>
+	</array>
+	<key>UserName</key>
+	<string>_blindfold</string>
+	<key>GroupName</key>
+	<string>_blindfold</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>5</integer>
+	<key>ExitTimeOut</key>
+	<integer>20</integer>
+	<!-- 077 oktalt: filerna som tjänsten skapar kan bara den själv läsa. -->
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>SoftResourceLimits</key>
+	<dict>
+		<key>NumberOfFiles</key>
+		<integer>4096</integer>
+	</dict>
+	<key>HardResourceLimits</key>
+	<dict>
+		<key>NumberOfFiles</key>
+		<integer>4096</integer>
+	</dict>
+	<key>StandardOutPath</key>
+	<string>/Library/Logs/Blindfold/blindfold-daemon.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Library/Logs/Blindfold/blindfold-daemon.log</string>
+	<key>Sockets</key>
+	<dict>
+		<key>Blindfold</key>
+		<array>
+			<dict>
+				<key>SockType</key>
+				<string>dgram</string>
+				<key>SockFamily</key>
+				<string>IPv4</string>
+				<key>SockNodeName</key>
+				<string>127.0.0.1</string>
+				<key>SockServiceName</key>
+				<string>53</string>
+			</dict>
+			<dict>
+				<key>SockType</key>
+				<string>stream</string>
+				<key>SockFamily</key>
+				<string>IPv4</string>
+				<key>SockNodeName</key>
+				<string>127.0.0.1</string>
+				<key>SockServiceName</key>
+				<string>53</string>
+			</dict>
+			<dict>
+				<key>SockType</key>
+				<string>dgram</string>
+				<key>SockFamily</key>
+				<string>IPv6</string>
+				<key>SockNodeName</key>
+				<string>::1</string>
+				<key>SockServiceName</key>
+				<string>53</string>
+			</dict>
+			<dict>
+				<key>SockType</key>
+				<string>stream</string>
+				<key>SockFamily</key>
+				<string>IPv6</string>
+				<key>SockNodeName</key>
+				<string>::1</string>
+				<key>SockServiceName</key>
+				<string>53</string>
+			</dict>
+		</array>
+	</dict>
+</dict>
+</plist>

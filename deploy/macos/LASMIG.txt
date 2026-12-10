@@ -1,0 +1,51 @@
+Blindfold för Mac
+=================
+
+Blindfold är en DNS-tjänst som körs på din egen dator. Den svarar ur en
+lokal kopia av de vanligaste namnen, eller frågar Blindfold-servern på ett
+sätt som gör att servern inte får veta vilket namn det gällde.
+
+Krav: macOS 11 eller senare, på Apple-chip eller Intel, och ett
+administratörskonto.
+
+Det enklaste är kommandot på https://blindfold.404haven.se/installera.html,
+som hämtar paketet, kontrollerar det och installerar. Har du redan packat
+upp paketet installerar du i den här mappen, i Terminal:
+
+    sudo ./installera.sh
+
+Installationen sparar DNS-inställningen för varje nättjänst (Wi-Fi,
+Ethernet och så vidare) och pekar dem sedan på Blindfold. Går något fel
+läggs allt tillbaka som det var.
+
+Se att det fungerar:
+
+    sudo blindfold status
+
+Avinstallera, när som helst och också om nätet slutar fungera:
+
+    sudo /usr/local/lib/blindfold/avinstallera.sh
+
+Avinstallationen lägger tillbaka DNS precis som den var före installationen
+och tar sedan bort tjänsten och programmen.
+
+Stäng av iCloud Privat reläservice och webbläsarens egen säkra DNS (DNS över
+HTTPS), annars går de uppslagen förbi Blindfold. Ett VPN som sätter egen DNS
+går också förbi Blindfold medan det är anslutet. Lägger du till en ny
+nättjänst senare, till exempel en USB-adapter, kör installationen igen.
+
+Mer om Blindfold, och om vad tjänsten lovar och inte lovar:
+https://blindfold.404haven.se
+
+Innehåll:
+    blindfold-daemon             tjänsten
+    blindfold                    blindfold status
+    installera.sh                installationen
+    avinstallera.sh              avinstallationen
+    gemensamt.sh                 hjälpfil till båda skripten
+    se.404haven.blindfold.plist  tjänstens inställning för launchd
+    lager3-standard.json         ombuden och resolvrarna för lager 3
+    LICENSE                      licensen (AGPL-3.0)
+    TREDJEPART.txt               licenserna för bibliotek som byggts in
+
+Källkoden: https://github.com/404-persona/blindfold

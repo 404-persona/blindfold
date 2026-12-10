@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Blindfold: teknisk fördjupning</title>
+<link rel="icon" href="ikon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="sv" href="teknik.html">
+<link rel="alternate" hreflang="en" href="en/teknik.html">
+</head>
+<body>
+<header class="topp">
+  <a class="marke" href="./">Blindfold</a>
+  <a class="sprak" href="en/teknik.html" hreflang="en" lang="en">English</a>
+  <nav aria-label="Sidor">
+    <a href="./">Testa</a>
+    <a href="installera.html" class="nav-installera">Installera</a>
+    <a href="sa-fungerar.html">Så fungerar det</a>
+    <a href="teknik.html" aria-current="page">Teknisk fördjupning</a>
+    <a href="om.html">Vad sidan lovar</a>
+    <a href="vad-servern-ser.html">Vad servern ser</a>
+  </nav>
+</header>
+
+<main class="sida">
+  <h1>Teknisk fördjupning</h1>
+  <p class="ingress">Den här sidan beskriver hur Blindfold är byggt och var gränserna går. Om inget annat sägs är siffrorna uppmätta på en stationär dator (AMD Ryzen 9 5900X) med klient och server på samma dator, över loopback. De säger alltså inget om tider över ett riktigt nät.</p>
+
+  <h2 id="arkitektur">Arkitekturen</h2>
+  <p>På datorn kör en lokal tjänst, <code>blindfold-daemon</code>, som lyssnar på <code>127.0.0.1:53</code> och <code>[::1]:53</code>. Datorns DNS pekar på den. Tjänsten svarar ur sin cache eller ur lager 1, 2 och 3 i den ordningen, och varje svar får en status med lager och DNSSEC. Den lokala tjänsten finns för Linux och Windows och är inte publicerad. Mac är inte byggt.</p>
+  <p>På serversidan tar <code>blindfold-server</code> emot frågorna över HTTP: <code>GET /v1/header</code> ger databasens versionshuvud och <code>POST /v1/pir</code> tar emot den blinda frågan. Servern bakom testsidan delar också ut filerna för lager 1 (<code>GET /v1/manifest.json</code>, <code>/v1/manifest.sig</code> och <code>/v1/files/</code>) och vittnet (<code>GET /v1/witness.json</code>) till installerade klienter. Samma vittne publiceras i git-repot <code>github.com/404-persona/blindfold-vittne</code>, som nattbygget pushar till innan den nya versionen tas i bruk. Testsidan själv använder dem inte. Själva PIR-beräkningen görs av <code>pird</code>, en C++-tjänst byggd på Googles HintlessPIR, som servern når över ett Unix-uttag. <code>pird</code> har hela databasen i minnet. <code>blindfold-builder</code> bygger lager 1 och 2 varje natt. Lager 2 förnyas med en sjundedel per natt, så en post i lager 2 är normalt högst 7 dygn gammal. Byggaren skickar sina egna DNS-frågor genom en VPN-tunnel, så att namnservrarna inte ser serverns egen adress.</p>
+  <p>Lager 3 går aldrig till Blindfold. Där går frågan genom ett utomstående ombud till en utomstående resolver.</p>
+  <figure class="bild">
+    <a href="bilder/arkitektur-sv.svg"><img src="bilder/arkitektur-sv.svg" width="560" height="868" alt="På din dator går program som webbläsaren till blindfold-daemon på 127.0.0.1:53, som har lager 1 med den lokala kopian, lager 2 med PIR-klienten och lager 3 som reserv. Lager 1 och 2 går genom webbservern Caddy, som inte loggar, till blindfold-server med /v1/header och /v1/pir, som också delar ut lager 1 och vittnet. blindfold-daemon hämtar dessutom vittnet från vittnesrepot på GitHub, förbi Cloudflare och Blindfold-servern, och GitHub ser din IP-adress. Servern når pird över ett Unix-uttag. pird kör HintlessPIR med hela databasen i minnet. blindfold-builder bygger lager 1 och 2 varje natt via VPN. Lager 3 går till ett ombud, som ser din IP-adress, och vidare till en resolver, som ser namnet. Lager 3 är inte Blindfold."></a>
+    <figcaption>Delarna i Blindfold och vägarna mellan dem.</figcaption>
+  </figure>
+
+  <h2 id="lager1">Lager 1: den signerade kopian</h2>
+  <p>Lager 1 är en lokal kopia av de vanligaste namnen med deras A- och AAAA-poster. Byggaren skriver en ögonblicksbild (<code>.bfs</code>) med hela kopian och deltafiler (<code>.bfd</code>) med ändringarna mellan två versioner. En förteckning listar filerna med kontrollsummor och fäster versionshuvudet för lager 2. Förteckningen signeras med Ed25519, och den publika nyckeln är inbyggd i klienten.</p>
+  <p>Kopian har tre delar. Den första är de vanligaste domänerna i Tranco-listan, både domänen och <code>www.</code> framför. Den andra är de vanligaste övriga värdnamnen som datorer slår upp, som <code>fonts.gstatic.com</code> eller <code>api.</code> och <code>cdn.</code> hos sajterna. De kommer ur två publika listor: Cisco Umbrella-listan med värdnamn ur verkliga DNS-frågor och Chrome UX Report-listan med de mest besökta webbplatserna bland Chrome-användare som delar statistik. Den tredje är namnen som inte får plats i sin kolumn i lager 2. Inget samlas in från användarna, och listorna filtreras inte på innehåll. Byggaren tar bara bort namn som inte går att slå upp, till exempel namn i lokala nät och IP-adresser skrivna som namn, och några namn som bara gäller Ciscos egna tjänster.</p>
+  <p>Klienten kontrollerar signaturen och kontrollsummorna innan den använder en ny version. Med ett vittne angivet kontrollerar den också att versionen finns där. Vittnet är en lista över versioner och kontrollsummor. Det skyddar mot en delad vy, där servern ger en enskild klient en egen version för att sedan känna igen dess frågor, men bara om vittnet också kommer genom en andra kanal som Blindfold-servern inte styr. Den andra kanalen är det publika git-repot <code>github.com/404-persona/blindfold-vittne</code>. Den installerade klienten hämtar <code>witness.json</code> därifrån och använder en ögonblicksbild, en delta eller ett PIR-huvud bara om den finns med samma kontrollsumma både i serverns vittne och i repot. Saknas en version i repot behåller klienten den senaste godkända kopian av lager 1, och ett PIR-huvud som saknas används inte: de namnen går i stället till lager 3, utan någon fråga eller något felbesked till servern. GitHub kan cacha filen i några minuter, så en ny version prövas igen senare, och nattbygget byter in en ny version först när repots publika adress visar den, eller när det har väntat i 10 minuter utan att den gör det. De versioner som klienten redan har bekräftat sparas på datorn och används också efter en omstart, utan att repot behöver nås. Klienten slår upp repots adress i lager 1 och lager 3, aldrig med datorns vanliga DNS, och HTTPS med certifikatkontroll gör att en som ljuger om adressen bara kan hindra kontrollen, inte förfalska den.</p>
+  <p>Repot skyddar mot att servern visar en enskild användare en egen version utan att det syns i repots historik. Det skyddar inte mot den som har skrivnyckeln till repot, alltså byggmaskinen, som kan ändra både servern och repot. Det fulla skyddet kommer med en transparenslogg i en senare etapp. Testsidan kontrollerar inte repot, så där är skyddet mot delad vy fortfarande villkorat.</p>
+  <p>Klienten sparar den högsta version den någonsin har godtagit och vägrar en förteckning som är äldre, eller samma version med en äldre tid. Märket beror inte på att den lagrade kopian går att läsa, så en skadad kopia kan inte användas för att gå tillbaka till en äldre version. En ny version skrivs färdigt och växlas sedan in med ett atomiskt namnbyte. Går något fel behålls den gamla kopian.</p>
+  <p>För 100 000 syntetiska namn blev ögonblicksbilden 1,4 till 3,3 MB och en delta 17 till 39 kB. Ett uppslag i den inlästa kopian tog 0,20 µs. Får alla klienter samma filer ser Blindfold-servern att en klient hämtade dem, och från vilken IP-adress. Att filerna verkligen är desamma för alla kontrollerar den installerade klienten mot vittnesrepot, som Blindfold-servern inte styr. Testsidan gör inte den kontrollen.</p>
+  <figure class="bild">
+    <a href="bilder/lager1-sv.svg"><img src="bilder/lager1-sv.svg" width="560" height="860" alt="Byggaren signerar med Ed25519. Den skriver en ögonblicksbild (.bfs) med hela kopian, en delta (.bfd) med ändringarna sedan förra versionen, och en förteckning och signatur med kontrollsummor för filerna. Filerna ska vara samma för alla. Klienten kontrollerar: 1, signaturen med nyckeln i klienten. 2, kontrollsummorna i förteckningen. 3, vittnet och repot, alltså att versionen finns där. 4, att versionen inte är äldre än förut. Vittnet finns också i ett git-repo som servern inte styr, och versionen ska finnas i båda."></a>
+    <figcaption>Kopian i lager 1 och klientens fyra kontroller.</figcaption>
+  </figure>
+
+  <h2 id="lager2">Lager 2: HintlessPIR</h2>
+  <p>Lager 2 är kryptografisk PIR (Private Information Retrieval) med Googles HintlessPIR. Databasen är en matris med 2 048 rader och 40 960 kolumner med en byte per cell, alltså 83 886 080 byte. En kolumn rymmer 2 048 byte, det vill säga 32 platser om 64 byte. En plats är en post med en tagg på 8 byte, en TTL och högst två IPv4- och två IPv6-adresser.</p>
+  <p>Klienten räknar fram namnets kolumn med SipHash-1-3 och en nyckel ur versionshuvudet, och hämtar hela kolumnen med en blind fråga. Rätt plats i kolumnen hittas med taggen, som också räknas fram med SipHash. I mätningen med 1 000 000 syntetiska namn fick 0,675 procent av namnen inte plats i sin kolumn. De namnen läggs i lager 1.</p>
+  <p>Databasen har nästa nivå av namn ur samma källor: fler domäner ur Tranco-listan och fler värdnamn ur de två andra listorna, efter rang. Namnen i lager 1 finns också i testdatabasen, så att testsidan kan svara på dem, eftersom den bara frågar lager 2. Den installerade klienten frågar lager 1 först och ställer ingen PIR-fråga för de namnen. Byggaren fyller högst 78 procent av platserna. I en provbyggnad med syntetiska namn fick då 0,86 procent av namnen inte plats i sin kolumn, mot 4,9 procent vid 95 procent. De namn som kommer sist i rang får stå tillbaka när databasen är full.</p>
+
+  <h3>Idén med LWE</h3>
+  <p>Frågan bygger på LWE (Learning With Errors). Klienten väljer en hemlig vektor <var>s</var> med 1 400 tal modulo 2<sup>32</sup>. Det finns också en offentlig matris <var>A</var> med 40 960 × 1 400 tal, som räknas fram ur ett frö i serverns offentliga parametrar. Frågan om kolumn <var>j</var> är</p>
+  <p class="formel">q = A·s + e + Δ·u_j</p>
+  <p>där <var>e</var> är ett litet slumpbrus, Δ en stor skalfaktor och <var>u_j</var> en vektor med en etta på plats <var>j</var> och nollor i övrigt. Utan <var>s</var> går det inte att skilja <var>q</var> från slumptal, och därmed inte att se <var>j</var>. Det är vad LWE-antagandet säger.</p>
+  <p>Servern multiplicerar databasen <var>D</var> med frågan och får 2 048 tal:</p>
+  <p class="formel">D·q = D·A·s + D·e + Δ·D·u_j</p>
+  <p>Den sista termen är Δ gånger kolumn <var>j</var>. Servern rör varje cell i <var>D</var>, så varje fråga kostar lika mycket vilken kolumn den än gäller.</p>
+  <p>För att ta bort <var>D·A·s</var> behöver klienten <var>H = D·A</var>. I enklare PIR av samma slag laddar klienten ner <var>H</var> i förväg, en så kallad ledtråd. HintlessPIR låter i stället servern räkna <var>H·s</var> åt klienten med en andra krypterad beräkning (LinPIR, byggd på RLWE), där <var>s</var> skickas krypterad i frågan. Klienten dekrypterar <var>H·s</var>, drar av det och avrundar bort bruset:</p>
+  <p class="formel">D·q − H·s = Δ·(kolumn j) + D·e  ger  kolumn j</p>
+  <p>Frågan bär inget bestående klient-id. Nycklarna för LinPIR följer med varje fråga, och servern sparar inget om klienten mellan frågorna.</p>
+  <figure class="bild">
+    <a href="bilder/lager2-sv.svg"><img src="bilder/lager2-sv.svg" width="560" height="900" alt="Klienten har en hemlig vektor s med 1 400 tal, en offentlig matris A med 40 960 gånger 1 400 tal och en vektor u_j med en etta i kolumn j. Den skickar q = A·s + e + Δ·u_j, 40 960 tal eller 163 840 byte, och s krypterad för LinPIR, totalt 532 624 byte. Servern har databasen D med 2 048 gånger 40 960 byte, räknar D·q på varje cell och H·s krypterat, där H = D·A. Svaret är 2 048 tal och LinPIR-svaret, totalt 377 044 byte. Klienten räknar D·q minus H·s, som är Δ gånger kolumn j plus brus. Avrundning ger kolumn j: 2 048 byte, 32 platser om 64 byte. Rätt plats hittas med en tagg på 8 byte."></a>
+    <figcaption>En blind fråga i lager 2 från början till slut.</figcaption>
+  </figure>
+
+  <h3>Storlekar och tider</h3>
+  <p>Alla frågor och svar har exakt samma längd, vilket namn som än slås upp, och servern vägrar en fråga med fel längd.</p>
+  <table class="matt">
+    <thead><tr><th scope="col">Mått</th><th scope="col">Värde</th></tr></thead>
+    <tbody>
+      <tr><td>Frågan, varav 163 840 byte är vektorn <var>q</var> (40 960 tal om 4 byte) och resten LinPIR-delen</td><td>532 624 byte</td></tr>
+      <tr><td>Svaret, varav 8 192 byte är <var>D·q</var> (2 048 tal om 4 byte) och resten LinPIR-svaret</td><td>377 044 byte</td></tr>
+      <tr><td>Klientens matris <var>A</var> i minnet</td><td>cirka 229 MB</td></tr>
+      <tr><td>Servern, hela <code>POST /v1/pir</code> sett från klienten, median</td><td>cirka 170 ms</td></tr>
+      <tr><td>Ett uppslag med kommandot <code>blindfold</code>, median</td><td>cirka 190 ms</td></tr>
+      <tr><td>Testsidan i Chromium, första uppslaget, varav 2,2 till 2,3 s för att bygga klienten</td><td>cirka 2,6 s</td></tr>
+      <tr><td>Testsidan, följande uppslag, median</td><td>cirka 240 ms</td></tr>
+      <tr><td>Testsidan, toppminne i webbläsaren</td><td>cirka 380 MB</td></tr>
+      <tr><td>Testsidan med processorn strypt fyra gånger, en uppskattning för en långsam mobil: första och följande uppslag</td><td>cirka 9 s och 0,4 s</td></tr>
+      <tr><td><code>pird</code> läser in databasen</td><td>13,4 s</td></tr>
+    </tbody>
+  </table>
+  <p>Tiderna är mätta med databasen i full form, 2 048 × 40 960. De beror på formen och inte på hur många namn databasen har, eftersom frågan och svaret alltid har samma storlek och servern alltid räknar på hela databasen.</p>
+
+  <h2 id="lager3">Lager 3: ombud och resolver</h2>
+  <p>Lager 3 används när namnet saknas i både lager 1 och lager 2. Dit går också andra posttyper än A och AAAA, till exempel MX, TXT och SRV, och serverns och den andra kanalens värdnamn när de inte finns i lager 1. I den installerade klienten är det påslaget från början, och det är inte skyddat av Blindfold. Testsidan använder inte lager 3. I lager 3 skickar klienten frågan genom ett utomstående ombud till en utomstående resolver, med Anonymized DNSCrypt i första hand och Oblivious DoH (ODoH) när listan har för få DNSCrypt-par. Ombudet ser klientens IP-adress men bara en krypterad fråga. Resolvern ser namnet men bara ombudets adress. PIR-frågan och lager 3 körs aldrig samtidigt.</p>
+  <p>Paren tas ur en standardlista i repot, som byggaren tar fram ur DNSCrypt-projektets signerade listor. Ombud och resolver måste ha olika operatörer. För DNSCrypt får de inte heller dela nät, alltså IP-adress, IPv4 /24 eller IPv6 /48. Resolvern ska enligt sin beskrivning ha DNSSEC, inga loggar och ingen filtrering. Cloudflare är uteslutet efter operatör, värdnamn och IP-adress. Cloudflare står framför Blindfold och skulle annars kunna para ihop tiden och IP-adressen för en miss i lager 2 med frågan som kommer strax efter.</p>
+  <p>Klienten validerar själv svaren i lager 3 med DNSSEC, med rotens nycklar 20326 och 38696 inbyggda som ankare. Hela kedjan hämtas genom samma par som frågan, så att ingen ny part ser zonen. Ett underkänt svar ger fel (SERVFAIL), och inget nytt par prövas. Går lager 3 inte att nå svarar klienten med fel i stället för att gå över till vanlig DNS.</p>
+  <p>Standardlistan från 2026-11-27 har 344 resolvrar och 259 ombud för DNSCrypt, 38 874 möjliga par, och 121 mål och 2 ombud för ODoH. Efter en rättning lyckades alla 20 riktiga uppslag via DNSCrypt med kommandot <code>blindfold</code>, med medianen 2,7 s. Kommandot hämtar hela DNSSEC-kedjan från roten för varje uppslag, fyra till sju frågor i följd genom ombudet. Tjänsten i den installerade klienten sparar nycklarna i en cache och använder de snabbaste paren. I mätningen 2026-11-30 var medianen för lager 3 i tjänsten 0,94 s efter uppvärmning.</p>
+  <figure class="bild">
+    <a href="bilder/lager3-sv.svg"><img src="bilder/lager3-sv.svg" width="560" height="760" alt="Klienten krypterar frågan till resolvern och skickar den till ombudet. Ombudet ser din IP-adress och en krypterad fråga, inte namnet. Resolvern ser namnet och ombudets adress, inte din IP-adress. Svaret går tillbaka samma väg, och klienten kontrollerar det med DNSSEC från roten. Regler för paren: aldrig Cloudflare, olika operatörer, olika nät för DNSCrypt. Lager 3 är påslaget i den installerade klienten men inte på testsidan."></a>
+    <figcaption>Lager 3 delar upp vem som ser vad mellan två utomstående parter.</figcaption>
+  </figure>
+
+  <h2 id="hotmodell">Vem ser vad</h2>
+  <table class="hot">
+    <thead><tr><th scope="col">Vem</th><th scope="col">Ser</th><th scope="col">Ser inte</th></tr></thead>
+    <tbody>
+      <tr>
+        <th scope="row">Internetleverantören och andra på vägen</th>
+        <td data-rubrik="Ser"><ul><li>Att du ansluter till Blindfold, när och hur mycket data</li><li>Anslutningen till sajten efteråt: adressen och oftast namnet, utom med ECH</li><li>I lager 3: att du ansluter till ett ombud</li></ul></td>
+        <td data-rubrik="Ser inte">Namnen i lager 1 och 2</td>
+      </tr>
+      <tr>
+        <th scope="row">Blindfold-servern</th>
+        <td data-rubrik="Ser"><ul><li>Att en fråga kom, när och hur stor den var (alltid samma storlek)</li><li>Din IP-adress medan frågan pågår, men den sparas inte</li><li>Att namnet inte fanns i lager 1</li><li>Att en klient hämtade manifestet, signaturen, vittnet eller filerna under /v1/files/</li></ul></td>
+        <td data-rubrik="Ser inte">Vilket namn du slog upp, vilket svar du fick och något om lager 3</td>
+      </tr>
+      <tr>
+        <th scope="row">No Ack Hosting, som driver servern</th>
+        <td data-rubrik="Ser"><ul><li>Att din dator ansluter till servern, från vilken IP-adress, när och hur mycket data</li><li>Allt på servern, om företaget går in i den virtuella maskinen</li></ul></td>
+        <td data-rubrik="Ser inte">Namnet i lager 2, så länge testsidans kod inte ändras. Den installerade klientens kod kommer inte från servern.</td>
+      </tr>
+      <tr>
+        <th scope="row">Ombudet i lager 3</th>
+        <td data-rubrik="Ser"><ul><li>Din IP-adress, när du frågar och en krypterad fråga</li></ul></td>
+        <td data-rubrik="Ser inte">Namnet</td>
+      </tr>
+      <tr>
+        <th scope="row">Resolvern i lager 3</th>
+        <td data-rubrik="Ser"><ul><li>Namnet och ombudets adress</li></ul></td>
+        <td data-rubrik="Ser inte">Din IP-adress, så länge den inte samarbetar med ombudet</td>
+      </tr>
+      <tr>
+        <th scope="row">GitHub, där vittnesrepot ligger (bara den installerade klienten)</th>
+        <td data-rubrik="Ser"><ul><li>Din IP-adress när klienten hämtar listan i vittnesrepot</li><li>Att datorn kör Blindfold</li><li>Hur ofta klienten hämtar listan: en gång per ny version, och medan en version väntar högst en gång per minut. När tjänsten startar hämtar den listan bara om den inte har sparat någon bekräftelse</li></ul></td>
+        <td data-rubrik="Ser inte">Något namn som du slår upp. Klienten hittar GitHubs adress i lager 1, och bara när kopian saknar den i lager 3, där resolvern då ser just det namnet.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="granser">Gränser och ärliga förbehåll</h2>
+  <ul class="forbehall">
+    <li><strong>Testsidan bygger på förtroende.</strong> Koden som krypterar frågan kommer från Blindfold-servern, samma väg som frågan tar. Servern skulle kunna skicka annan kod, så den och den som driver den måste gå att lita på. Det fulla skyddet kommer från den installerade klienten.</li>
+    <li><strong>Anslutningen efteråt syns.</strong> Nätet ser vilken adress datorn ansluter till efter uppslaget och oftast sajtens namn, utom när sajten stöder Encrypted Client Hello (ECH).</li>
+    <li><strong>Tiden syns.</strong> Ett uppslag i lager 2 när en sida laddas visar att något utanför lager 1 slogs upp, men inte vad. Täckningstrafik mot sådana tidsmönster är inte byggd.</li>
+    <li><strong>Program som frågar själva skyddas inte.</strong> Ett program som gör egna DNS-uppslag förbi systemet, till exempel en webbläsare med egen säker DNS påslagen, går förbi Blindfold tills den inställningen ändras.</li>
+    <li><strong>Delad vy.</strong> Den installerade klienten jämför serverns vittne med repot <code>github.com/404-persona/blindfold-vittne</code>, en andra kanal som Blindfold-servern inte styr. Det skyddar inte mot den som har skrivnyckeln till repot, alltså byggmaskinen, förrän en transparenslogg finns i en senare etapp. Testsidan gör inte den kontrollen, så för den är skyddet villkorat.</li>
+    <li><strong>Lager 3 bygger på att två parter inte samarbetar.</strong> dnscry.pt står på ena sidan i 94 procent av DNSCrypt-paren, så drygt nio av tio uppslag i lager 3 går genom dnscry.pt, som ombud eller som resolver.</li>
+    <li><strong>Bara namn ur listorna.</strong> Lager 1 och 2 har bara namn ur de publika listorna. Ett värdnamn som ingen av listorna tar upp, till exempel ett ovanligt undernamn hos en liten sajt, går till lager 3.</li>
+    <li><strong>DNSSEC i lager 1 och 2.</strong> Klienten kan inte validera de posterna själv utan att fråga utomstående om namnet. Byggaren går DNSSEC-kedjan från roten när den slår upp namnen, och varje post bär byggarens flagga, kontrollerat av byggaren eller osignerat. Klienten litar alltså på byggarens kontroll.</li>
+    <li><strong>Webbservern och leverantören.</strong> Webbservern Caddy framför Blindfold-servern har ingen åtkomstlogg, och felloggarna, där IP-adressen annars kan hamna, är avstängda. Servern är en hyrd virtuell maskin hos No Ack Hosting, och som för alla hyrda servrar går det inte att utesluta att leverantören kommer åt den. Namnet blindfold.404haven.se slås upp hos Cloudflare, som sköter DNS för 404haven.se. Cloudflare ser då vilken resolver som frågade, men ingen trafik till testsidan eller servern. Det som sägs om vad som sparas gäller Blindfold-servern och webbservern.</li>
+    <li><strong>Mätningarna.</strong> Tiderna är mätta på en dator över loopback och i headless Chromium. Mobilen är uppskattad och inte mätt på en telefon, och 360 till 380 MB minne kan vara för mycket för enklare telefoner.</li>
+    <li><strong>Databasens storlek.</strong> Arbetet per fråga växer med hela databasen. Den kan inte delas upp efter namn, eftersom valet av del då skulle avslöja något om namnet. Fler användare kräver alltså fler servrar.</li>
+    <li><strong>Koden.</strong> Koden ska bli öppen källkod men är inte publicerad än.</li>
+  </ul>
+</main>
+
+<footer class="fot">
+  <p>Sidan visar hur tekniken fungerar. Det fulla skyddet får du med den installerade klienten. Läs mer om <a href="om.html">vad sidan lovar och inte lovar</a>.</p>
+</footer>
+</body>
+</html>
