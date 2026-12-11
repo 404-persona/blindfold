@@ -110,7 +110,10 @@ stoppas "release utanför github.com" "måste börja med https://github.com/" Li
 stoppas "release över http" "måste börja med https://github.com/" Linux x86_64 0 --release http://github.com/404-persona/blindfold/releases/latest/download
 
 cp "$arb/release/SHA256SUMS" "$arb/SHA256SUMS.bra"
-sed -i 's/^\(.\)\(.*blindfold-linux-x86_64\)/0\2/; s/^00/11/' "$arb/release/SHA256SUMS"
+# Första tecknet i summan byts alltid mot ett annat (0 mot 1, annat mot 0).
+awk '/blindfold-linux-x86_64/ { $1 = (substr($1, 1, 1) == "0" ? "1" : "0") substr($1, 2) } { print }' \
+  "$arb/SHA256SUMS.bra" > "$arb/release/SHA256SUMS"
+cmp -s "$arb/SHA256SUMS.bra" "$arb/release/SHA256SUMS" && { echo "summan ändrades inte"; exit 1; }
 stoppas "fel SHA-256" "SHA-256 stämmer inte" Linux x86_64 0
 grep -v linux-x86_64 "$arb/SHA256SUMS.bra" > "$arb/release/SHA256SUMS"
 stoppas "saknad rad i SHA256SUMS" "ingen giltig rad" Linux x86_64 0
