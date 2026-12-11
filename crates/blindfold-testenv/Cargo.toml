@@ -1,6 +1,6 @@
 [package]
 name = "blindfold-testenv"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version.workspace = true
 description = "Local layer 3 test environment: signed-zone DNS server, ODoH target and relay (loopback only, test tool)"

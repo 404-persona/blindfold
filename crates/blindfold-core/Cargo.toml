@@ -1,6 +1,6 @@
 [package]
 name = "blindfold-core"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version.workspace = true
 description = "Blindfold client core: I/O-free lookup state machine (prepare a query, finish with the response)"

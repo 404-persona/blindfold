@@ -123,6 +123,12 @@ fi
 tar -xzf "$katalog/$arkiv" -C "$katalog/uppackat" --no-same-owner
 [[ -f "$katalog/uppackat/blindfold/installera.sh" ]] || die "arkivet saknar blindfold/installera.sh"
 
+# installera.sh på Linux läser paketets filer med rättigheterna hos den som
+# körde sudo. Paketet är publikt och ägs av root: katalogerna får läsas av
+# alla, men bara root kan ändra något.
+chmod 0755 "$katalog" "$katalog/uppackat"
+chmod -R u=rwX,go=rX "$katalog/uppackat/blindfold"
+
 info "kör installationen"
 cd "$katalog/uppackat/blindfold"
 bash ./installera.sh "$@"

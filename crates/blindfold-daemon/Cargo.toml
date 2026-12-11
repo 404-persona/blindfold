@@ -1,6 +1,6 @@
 [package]
 name = "blindfold-daemon"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version.workspace = true
 description = "Blindfold local DNS service: DNS over UDP and TCP on loopback, answered by blindfold-client"

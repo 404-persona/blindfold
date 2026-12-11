@@ -191,7 +191,7 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "blindfold-builder"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blindfold-l3",
@@ -212,7 +212,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blindfold-client",
@@ -231,7 +231,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold-client"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blindfold-builder",
@@ -253,7 +253,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blindfold-pir",
@@ -267,7 +267,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold-daemon"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blindfold-client",
@@ -286,7 +286,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold-l3"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -306,7 +306,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold-pir"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blindfold-proto",
@@ -315,7 +315,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold-proto"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ed25519-dalek",
  "ruzstd",
@@ -328,7 +328,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "blindfold-proto",
@@ -348,7 +348,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold-testenv"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blindfold-l3",
@@ -362,7 +362,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold-wasm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blindfold-core",
  "blindfold-proto",

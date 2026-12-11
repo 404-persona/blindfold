@@ -48,7 +48,9 @@ chmod +x "$arb/bin/"*
 gor_arkiv() {
   local namn="$1" k="$arb/bygg-$1"
   mkdir -p "$k/blindfold"
-  printf '#!/usr/bin/env bash\necho "INSTALLERA KÖRD: $*"\n' > "$k/blindfold/installera.sh"
+  # shellcheck disable=SC2016 # expanderas av det skrivna skriptet
+  printf '#!/usr/bin/env bash\necho "INSTALLERA KÖRD: $*"\necho "LÄGEN: $(stat -c %%a ../.. .. . installera.sh | tr "\\n" " ")"\n' > "$k/blindfold/installera.sh"
+  chmod 0600 "$k/blindfold/installera.sh"; chmod 0700 "$k/blindfold"
   tar -czf "$arb/release/$namn" -C "$k" blindfold
 }
 for a in blindfold-linux-x86_64.tar.gz blindfold-linux-aarch64.tar.gz blindfold-macos.tar.gz; do gor_arkiv "$a"; done
@@ -76,6 +78,15 @@ for fall in "Linux x86_64 blindfold-linux-x86_64.tar.gz" "Linux aarch64 blindfol
     fail "$os $arch"; cat "$arb/ut"
   fi
 done
+
+# installera.sh på Linux läser paketet som den som körde sudo: allt ska gå
+# att läsa för andra (en katalog från mktemp är annars 0700).
+kor Linux x86_64 0 >/dev/null || true
+if grep -q "^LÄGEN: 755 755 755 644 \$" "$arb/ut"; then
+  ok "paketet går att läsa för den som körde sudo"
+else
+  fail "lägena"; cat "$arb/ut"
+fi
 
 kor Linux x86_64 0 --release https://github.com/404-persona/blindfold/releases/download/v9.9.9 >/dev/null || true
 if grep -q "INSTALLERA KÖRD" "$arb/ut" && grep -q "/releases/download/v9.9.9/blindfold-linux-x86_64.tar.gz" "$arb/release/hamtat.log"; then

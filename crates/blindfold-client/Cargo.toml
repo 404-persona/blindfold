@@ -1,6 +1,6 @@
 [package]
 name = "blindfold-client"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version.workspace = true
 description = "Blindfold lookup flow (cache, layers 1, 2 and 3), shared by the CLI and the daemon"

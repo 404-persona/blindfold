@@ -1,6 +1,6 @@
 [package]
 name = "blindfold-builder"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version.workspace = true
 description = "Blindfold database builder: names CSV to PIR database, header and overflow list"

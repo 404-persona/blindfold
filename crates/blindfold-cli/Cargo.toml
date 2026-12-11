@@ -1,6 +1,6 @@
 [package]
 name = "blindfold-cli"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version.workspace = true
 description = "Blindfold command line client: blind DNS lookups against a Blindfold server"
