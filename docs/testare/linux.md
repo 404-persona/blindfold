@@ -7,7 +7,7 @@ Om nätet slutar fungera: kör `sudo /usr/local/lib/blindfold/avinstallera.sh`. 
 ## Krav
 
 - Linux med systemd, på en vanlig pc (x86_64) eller en ARM-dator (aarch64). `uname -m` visar vilken du har.
-- Ett system som är ungefär lika nytt som Ubuntu 24.04, Debian 13 eller Fedora 41. Programmen kräver en ny version av C-biblioteket (glibc). På ett äldre system startar tjänsten inte, och installationen backar då till läget före.
+- Ubuntu 22.04, Debian 12, Fedora 35 eller senare. Programmen kräver C-biblioteket glibc 2.34 eller senare. På ett äldre system startar tjänsten inte, och installationen backar då till läget före.
 - `sudo`, alltså ett konto som får köra kommandon som root.
 - Ingen annan DNS-tjänst på `127.0.0.1:53` eller `[::1]:53`, till exempel dnsmasq, unbound eller Pi-hole. Då stannar installationen och säger vilket program det är. systemd-resolved går bra: den lyssnar på `127.0.0.53` och får vara kvar.
 

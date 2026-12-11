@@ -50,8 +50,14 @@ $s = Get-Service blindfold -ErrorAction SilentlyContinue
 if ($s -and $s.Status -eq 'Running') { Ok 'tjansten kor' } else { Fel 'tjansten kor inte' }
 foreach ($srv in '127.0.0.1', '::1') {
   foreach ($n in 'google.com', 'wikipedia.org', 'github.com', 'example.com') {
-    $r = Resolve-DnsName $n -Server $srv -DnsOnly -QuickTimeout -ErrorAction SilentlyContinue
-    if ($r | Where-Object { $_.IPAddress }) { Ok "$n via $srv" } else { Fel "$n via $srv gav inget svar" }
+    # Upp till tre forsok: ett namn i lager 3 gar genom utomstaende relaer,
+    # och ett enstaka misslyckat par ar vantat.
+    $svar = $false
+    for ($i = 1; $i -le 3 -and -not $svar; $i++) {
+      $r = Resolve-DnsName $n -Server $srv -DnsOnly -ErrorAction SilentlyContinue
+      if ($r | Where-Object { $_.IPAddress }) { $svar = $true } else { Start-Sleep -Seconds 1 }
+    }
+    if ($svar) { Ok "$n via $srv (forsok $($i - 1))" } else { Fel "$n via $srv gav inget svar pa tre forsok" }
   }
 }
 $andra = Get-DnsClientServerAddress | Where-Object {

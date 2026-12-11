@@ -5,8 +5,8 @@ Blindfold är en DNS-tjänst som körs på din egen dator. Den svarar ur en
 lokal kopia av de vanligaste namnen, eller frågar Blindfold-servern på ett
 sätt som gör att servern inte får veta vilket namn det gällde.
 
-Krav: Linux med systemd, ungefär lika nytt som Ubuntu 24.04, Debian 13
-eller Fedora 41, och sudo. Ingen annan DNS-tjänst får lyssna på
+Krav: Linux med systemd, Ubuntu 22.04, Debian 12, Fedora 35 eller
+senare (glibc 2.34), och sudo. Ingen annan DNS-tjänst får lyssna på
 127.0.0.1:53 eller [::1]:53 (systemd-resolved går bra).
 
 Installera, i den här mappen:
