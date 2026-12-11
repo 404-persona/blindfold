@@ -1,0 +1,89 @@
+name: Prova releasen
+
+# Provar den publicerade releasen så som en användare får den: hämtskriptet
+# med curl från releases/latest på Linux och Mac, zip-filen på Windows.
+# Körs för hand (en release som GitHub Actions själv skapat startar inga
+# arbetsflöden) och en gång i veckan.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  LATEST: https://github.com/404-persona/blindfold/releases/latest/download
+
+jobs:
+  linux:
+    name: Hämtskriptet på ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Installera med raden från sidan
+        # --tillat-delad-dns: GitHubs maskiner har en egen sökdomän i Azure.
+        run: curl -fsSL "$LATEST/blindfold-installera.sh" | sudo bash -s -- --tillat-delad-dns
+      - name: Slå upp genom Blindfold
+        run: |
+          for n in google.com wikipedia.org github.com example.com; do
+            for i in 1 2 3; do getent hosts "$n" && break; sleep 2; done || { echo "inget svar: $n"; exit 1; }
+          done
+          dig @127.0.0.1 +short example.com | grep -E '^[0-9.]+$'
+          sleep 65
+          sudo /usr/local/bin/blindfold status
+      - name: Avinstallera
+        run: |
+          sudo /usr/local/lib/blindfold/avinstallera.sh
+          getent hosts example.com
+          ! systemctl is-active --quiet blindfold-daemon
+
+  mac:
+    name: Hämtskriptet på ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Installera med raden från sidan
+        run: curl -fsSL "$LATEST/blindfold-installera.sh" | sudo bash
+      - name: Slå upp genom Blindfold
+        run: |
+          for n in google.com wikipedia.org github.com example.com; do
+            for i in 1 2 3; do dscacheutil -q host -a name "$n" | grep -q address && break; sleep 2; done || { echo "inget svar: $n"; exit 1; }
+          done
+          dig @127.0.0.1 +short example.com | grep -E '^[0-9.]+$'
+          sleep 65
+          sudo /usr/local/bin/blindfold status
+      - name: Avinstallera
+        run: |
+          sudo /usr/local/lib/blindfold/avinstallera.sh
+          dscacheutil -q host -a name example.com | grep -q address
+          ! sudo launchctl print system/se.404haven.blindfold >/dev/null 2>&1
+
+  windows:
+    name: Zip-filen på ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Hämta, kontrollera och prova
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Invoke-WebRequest "$env:LATEST/blindfold-windows-x86_64.zip" -OutFile dist\blindfold-windows-x86_64.zip -UseBasicParsing
+          Invoke-WebRequest "$env:LATEST/SHA256SUMS" -OutFile dist\SHA256SUMS -UseBasicParsing
+          $vantad = (Select-String -Path dist\SHA256SUMS -Pattern ' blindfold-windows-x86_64.zip$').Line.Split(' ')[0]
+          $fick = (Get-FileHash dist\blindfold-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
+          if ($vantad -ne $fick) { throw "kontrollsumman stammer inte: $fick, vantad $vantad" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prov-windows-ci.ps1 dist\blindfold-windows-x86_64.zip
+          exit $LASTEXITCODE
