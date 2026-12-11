@@ -84,7 +84,7 @@ sys() {
 finns_kommando() {
   if ((TORR)); then
     [[ " ${BLINDFOLD_TORR_SAKNAS:-} " != *" $1 "* ]]
-    return
+    return $?
   fi
   command -v "$1" >/dev/null 2>&1
 }

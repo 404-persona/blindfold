@@ -405,7 +405,7 @@ http_hamta() {
   local u="$1" vard port sokvag text
   if finns_kommando curl; then
     curl -sSf --noproxy '*' --max-time 3 -- "$u" 2>/dev/null
-    return
+    return $?
   fi
   [[ "$u" =~ ^http://(127\.[0-9.]+|\[::1\])(:([0-9]+))?(/.*)?$ ]] || return 1
   vard="${BASH_REMATCH[1]}"; port="${BASH_REMATCH[3]:-80}"; sokvag="${BASH_REMATCH[4]:-/}"

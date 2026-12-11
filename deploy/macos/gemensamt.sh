@@ -191,7 +191,9 @@ satt_dns() {
   local tjanst="$1" varde="$2" s
   if [ "$varde" = Empty ]; then
     sys networksetup -setdnsservers "$tjanst" Empty
-    return
+    # return $? och inte bara return: i en funktion som körs från en fälla
+    # (återställningen vid EXIT) ger bash 5.2 annars slutkoden före fällan.
+    return $?
   fi
   for s in $varde; do
     ar_ip "$s" || { echo "fel: $s är ingen adress" >&2; return 1; }
